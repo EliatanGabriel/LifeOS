@@ -13,7 +13,9 @@ import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
-import { getTaskSummary, getTodayTasks } from "@/features/tasks/queries";
+import { getTaskSummary, getTodayTasks, getUpcomingTasks } from "@/features/tasks/queries";
+import { getProjects } from "@/features/projects/queries";
+import { getInboxItems } from "@/features/inbox/queries";
 import { TaskListCompact } from "@/features/tasks/components/task-list";
 
 function getGreeting() {
@@ -33,7 +35,15 @@ function formatLongDate() {
 }
 
 export default async function DashboardPage() {
-  const [summary, todayTasks] = await Promise.all([getTaskSummary(), getTodayTasks()]);
+  const [summary, todayTasks, upcoming, projects, inbox] = await Promise.all([
+    getTaskSummary(),
+    getTodayTasks(),
+    getUpcomingTasks(),
+    getProjects(),
+    getInboxItems(),
+  ]);
+  const activeProjects = projects.filter((p) => p.status === "active").length;
+  const inboxCount = inbox.filter((i) => i.status === "inbox").length;
   const greeting = getGreeting();
   const dateLabel = formatLongDate();
   const completion = summary.total === 0 ? 0 : Math.round((summary.done / summary.total) * 100);
@@ -91,13 +101,13 @@ export default async function DashboardPage() {
         <Card>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">Total de tarefas</p>
+              <p className="text-sm text-muted-foreground">Projetos ativos</p>
               <div className="rounded-lg bg-sky-500/10 p-2 text-sky-600 dark:text-sky-400">
                 <FolderKanban className="size-4" />
               </div>
             </div>
-            <p className="mt-3 text-3xl font-semibold tracking-tight">{summary.total}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Registradas no sistema</p>
+            <p className="mt-3 text-3xl font-semibold tracking-tight">{activeProjects}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{inboxCount} item(ns) na inbox</p>
           </CardContent>
         </Card>
       </div>
@@ -135,15 +145,26 @@ export default async function DashboardPage() {
           <Card>
             <CardHeader className="flex-row items-start justify-between space-y-0">
               <div className="space-y-1">
-                <CardTitle className="text-base">Próximos compromissos</CardTitle>
-                <CardDescription>Agenda centralizada (em breve).</CardDescription>
+                <CardTitle className="text-base">Próximas tarefas</CardTitle>
+                <CardDescription>O que vem pela frente.</CardDescription>
               </div>
               <CalendarDays className="size-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                O calendário será implementado na Fase 2. As tarefas com prazo já aparecem no painel e na lista de tarefas.
-              </div>
+              {upcoming.length === 0 ? (
+                <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                  Nenhuma tarefa futura agendada.
+                </div>
+              ) : (
+                <ul className="space-y-2">
+                  {upcoming.map((t) => (
+                    <li key={t.id} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2">
+                      <span className="min-w-0 truncate text-sm">{t.title}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{t.dueDate?.slice(8,10)}/{t.dueDate?.slice(5,7)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </CardContent>
           </Card>
 

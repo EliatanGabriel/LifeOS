@@ -3,48 +3,46 @@ import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TaskForm } from "@/features/tasks/components/task-form";
-import { TaskList } from "@/features/tasks/components/task-list";
-import { getAllTasks, getTaskSummary } from "@/features/tasks/queries";
+import { TasksClient } from "@/features/tasks/components/tasks-client";
+import { getCategories, getProjectsLite, getTaskSummary, getTasksWithMeta, getSubitemsForTasks } from "@/features/tasks/queries";
 
-export default async function TasksPage() {
-  const [tasks, summary] = await Promise.all([getAllTasks(), getTaskSummary()]);
+export default async function TasksPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string; project?: string }>;
+}) {
+  const sp = await searchParams;
+  const [tasks, summary, categories, projects] = await Promise.all([
+    getTasksWithMeta(),
+    getTaskSummary(),
+    getCategories(),
+    getProjectsLite(),
+  ]);
+  const subitems = await getSubitemsForTasks(tasks.map((t) => t.id));
+  const view = (sp.view === "today" || sp.view === "upcoming" || sp.view === "overdue" || sp.view === "done" ? sp.view : "all") as "all"|"today"|"upcoming"|"overdue"|"done";
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Tarefas"
-        description="Organize o que precisa ser feito e acompanhe suas prioridades."
+        description="Organize o que precisa ser feito, com prioridade, prazos e subtarefas."
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-sm text-muted-foreground">Pendentes</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight">{summary.pending}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-sm text-muted-foreground">Concluídas</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight">{summary.done}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-sm text-muted-foreground">Para hoje</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight">{summary.today}</p>
-          </CardContent>
-        </Card>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Card><CardContent className="p-5"><p className="text-sm text-muted-foreground">Pendentes</p><p className="mt-2 text-3xl font-semibold tracking-tight">{summary.pending}</p></CardContent></Card>
+        <Card><CardContent className="p-5"><p className="text-sm text-muted-foreground">Concluídas</p><p className="mt-2 text-3xl font-semibold tracking-tight">{summary.done}</p></CardContent></Card>
+        <Card><CardContent className="p-5"><p className="text-sm text-muted-foreground">Para hoje</p><p className="mt-2 text-3xl font-semibold tracking-tight">{summary.today}</p></CardContent></Card>
+        <Card><CardContent className="p-5"><p className="text-sm text-muted-foreground">Atrasadas</p><p className="mt-2 text-3xl font-semibold tracking-tight text-rose-600 dark:text-rose-400">{summary.overdue}</p></CardContent></Card>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[380px_minmax(0,1fr)]">
         <Card className="h-fit">
           <CardHeader>
             <CardTitle className="text-base">Nova tarefa</CardTitle>
-            <CardDescription>Adicione uma tarefa rapidamente. Você pode evoluir os detalhes depois.</CardDescription>
+            <CardDescription>Capture o que precisa ser feito. Você pode detalhar depois.</CardDescription>
           </CardHeader>
           <CardContent>
-            <TaskForm />
+            <TaskForm categories={categories} projects={projects} />
           </CardContent>
         </Card>
 
@@ -60,7 +58,7 @@ export default async function TasksPage() {
               description="Crie sua primeira tarefa para começar a organizar seu dia."
             />
           ) : (
-            <TaskList tasks={tasks} />
+            <TasksClient initialTasks={tasks} categories={categories} projects={projects} subitems={subitems} initialView={view} projectIdFilter={sp.project} />
           )}
         </div>
       </div>

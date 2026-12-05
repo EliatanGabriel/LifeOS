@@ -7,6 +7,7 @@ export const taskCategories = sqliteTable("task_categories", {
   name: text("name").notNull(),
   color: text("color").notNull().default("#64748b"),
   icon: text("icon").notNull().default("Tag"),
+  description: text("description"),
   createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
   updatedAt: text("updated_at").notNull().default(sql`(datetime('now'))`),
 });
@@ -29,6 +30,10 @@ export const tasks = sqliteTable("tasks", {
   }),
   projectId: text("project_id"),
   goalId: text("goal_id"),
+  recurrence: text("recurrence", { enum: ["none", "daily", "weekly", "monthly"] })
+    .notNull()
+    .default("none"),
+  reminderAt: text("reminder_at"),
   completedAt: text("completed_at"),
   createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
   updatedAt: text("updated_at").notNull().default(sql`(datetime('now'))`),

@@ -10,6 +10,7 @@ import {
   NotebookPen,
   Layers,
   BookOpen,
+  Tags,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -33,6 +34,7 @@ export const navItems: NavItem[] = [
   { label: "Notas", href: "/notes", icon: NotebookPen },
   { label: "Áreas da vida", href: "/areas", icon: Layers },
   { label: "Revisões", href: "/reviews", icon: BookOpen },
+  { label: "Categorias", href: "/categories", icon: Tags },
 ];
 
 export const bottomNavItems: NavItem[] = [

@@ -3,79 +3,168 @@
 import { revalidatePath } from "next/cache";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { tasks } from "@/db/schema";
-import { uid } from "@/lib/utils";
-import { createTaskSchema } from "./schemas";
+import { tasks, taskSubitems } from "@/db/schema";
+import { nextRecurrenceDate, uid } from "@/lib/utils";
+import { subitemSchema, taskSchema } from "./schemas";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
-export async function createTaskAction(formData: FormData): Promise<ActionResult> {
-  const raw = {
-    title: String(formData.get("title") ?? ""),
-    description: String(formData.get("description") ?? ""),
-    priority: String(formData.get("priority") ?? "medium"),
-    dueDate: String(formData.get("dueDate") ?? ""),
-    areaId: String(formData.get("areaId") ?? ""),
-  };
-
-  const parsed = createTaskSchema.safeParse(raw);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
-  }
-
-  const now = new Date().toISOString();
-  db.insert(tasks)
-    .values({
-      id: uid(),
-      title: parsed.data.title,
-      description: parsed.data.description || null,
-      priority: parsed.data.priority,
-      dueDate: parsed.data.dueDate || null,
-      areaId: parsed.data.areaId || null,
-      status: "todo",
-      createdAt: now,
-      updatedAt: now,
-    })
-    .run();
-
+function revalidate() {
   revalidatePath("/tasks");
   revalidatePath("/dashboard");
+  revalidatePath("/calendar");
+  revalidatePath("/projects");
+  revalidatePath("/inbox");
+}
+
+function parseTask(formData: FormData) {
+  return taskSchema.safeParse({
+    title: String(formData.get("title") ?? ""),
+    description: String(formData.get("description") ?? ""),
+    status: String(formData.get("status") ?? "todo"),
+    priority: String(formData.get("priority") ?? "medium"),
+    dueDate: String(formData.get("dueDate") ?? ""),
+    dueTime: String(formData.get("dueTime") ?? ""),
+    categoryId: String(formData.get("categoryId") ?? ""),
+    projectId: String(formData.get("projectId") ?? ""),
+    recurrence: String(formData.get("recurrence") ?? "none"),
+    reminderAt: String(formData.get("reminderAt") ?? ""),
+  });
+}
+
+function values(data: ReturnType<typeof taskSchema.parse>, now: string) {
+  return {
+    title: data.title,
+    description: data.description || null,
+    status: data.status,
+    priority: data.priority,
+    dueDate: data.dueDate || null,
+    dueTime: data.dueTime || null,
+    categoryId: data.categoryId || null,
+    projectId: data.projectId || null,
+    recurrence: data.recurrence,
+    reminderAt: data.reminderAt || null,
+    updatedAt: now,
+  };
+}
+
+export async function createTaskAction(formData: FormData): Promise<ActionResult> {
+  const parsed = parseTask(formData);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
+  const now = new Date().toISOString();
+  db.insert(tasks).values({
+    id: uid(),
+    ...values(parsed.data, now),
+    completedAt: parsed.data.status === "done" ? now : null,
+    createdAt: now,
+  }).run();
+  revalidate();
+  return { ok: true };
+}
+
+export async function updateTaskAction(formData: FormData): Promise<ActionResult> {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { ok: false, error: "Tarefa inválida." };
+  const parsed = parseTask(formData);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
+  const existing = db.select().from(tasks).where(and(eq(tasks.id, id), isNull(tasks.deletedAt))).get();
+  if (!existing) return { ok: false, error: "Tarefa não encontrada." };
+  const now = new Date().toISOString();
+  db.update(tasks).set({
+    ...values(parsed.data, now),
+    completedAt: parsed.data.status === "done" ? (existing.completedAt ?? now) : null,
+  }).where(eq(tasks.id, id)).run();
+  revalidate();
   return { ok: true };
 }
 
 export async function toggleTaskStatusAction(taskId: string): Promise<ActionResult> {
-  const existing = db
-    .select()
-    .from(tasks)
-    .where(and(eq(tasks.id, taskId), isNull(tasks.deletedAt)))
-    .get();
-
+  const existing = db.select().from(tasks).where(and(eq(tasks.id, taskId), isNull(tasks.deletedAt))).get();
   if (!existing) return { ok: false, error: "Tarefa não encontrada." };
-
   const nextStatus = existing.status === "done" ? "todo" : "done";
   const now = new Date().toISOString();
-  db.update(tasks)
-    .set({
-      status: nextStatus,
-      completedAt: nextStatus === "done" ? now : null,
-      updatedAt: now,
-    })
-    .where(eq(tasks.id, taskId))
-    .run();
+  db.update(tasks).set({
+    status: nextStatus,
+    completedAt: nextStatus === "done" ? now : null,
+    updatedAt: now,
+  }).where(eq(tasks.id, taskId)).run();
 
-  revalidatePath("/tasks");
-  revalidatePath("/dashboard");
+  // For recurring tasks, when marking done create the next occurrence.
+  if (nextStatus === "done" && existing.recurrence !== "none" && existing.dueDate) {
+    const nextDue = nextRecurrenceDate(existing.dueDate, existing.recurrence);
+    db.insert(tasks).values({
+      id: uid(),
+      title: existing.title,
+      description: existing.description,
+      status: "todo",
+      priority: existing.priority,
+      dueDate: nextDue,
+      dueTime: existing.dueTime,
+      categoryId: existing.categoryId,
+      projectId: existing.projectId,
+      goalId: existing.goalId,
+      recurrence: existing.recurrence,
+      reminderAt: existing.reminderAt,
+      completedAt: null,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+    }).run();
+  }
+
+  revalidate();
+  return { ok: true };
+}
+
+export async function setTaskStatusAction(taskId: string, status: "todo" | "doing" | "done"): Promise<ActionResult> {
+  const existing = db.select().from(tasks).where(and(eq(tasks.id, taskId), isNull(tasks.deletedAt))).get();
+  if (!existing) return { ok: false, error: "Tarefa não encontrada." };
+  const now = new Date().toISOString();
+  db.update(tasks).set({
+    status,
+    completedAt: status === "done" ? (existing.completedAt ?? now) : null,
+    updatedAt: now,
+  }).where(eq(tasks.id, taskId)).run();
+  revalidate();
   return { ok: true };
 }
 
 export async function deleteTaskAction(taskId: string): Promise<ActionResult> {
   const now = new Date().toISOString();
-  db.update(tasks)
-    .set({ deletedAt: now, updatedAt: now })
-    .where(and(eq(tasks.id, taskId), isNull(tasks.deletedAt)))
-    .run();
+  db.update(tasks).set({ deletedAt: now, updatedAt: now }).where(and(eq(tasks.id, taskId), isNull(tasks.deletedAt))).run();
+  revalidate();
+  return { ok: true };
+}
 
-  revalidatePath("/tasks");
-  revalidatePath("/dashboard");
+export async function addSubitemAction(formData: FormData): Promise<ActionResult> {
+  const parsed = subitemSchema.safeParse({
+    taskId: String(formData.get("taskId") ?? ""),
+    title: String(formData.get("title") ?? ""),
+  });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
+  const count = db.select().from(taskSubitems).where(eq(taskSubitems.taskId, parsed.data.taskId)).all().length;
+  db.insert(taskSubitems).values({
+    id: uid(),
+    taskId: parsed.data.taskId,
+    title: parsed.data.title,
+    done: false,
+    order: count,
+    createdAt: new Date().toISOString(),
+  }).run();
+  revalidate();
+  return { ok: true };
+}
+
+export async function toggleSubitemAction(id: string): Promise<ActionResult> {
+  const item = db.select().from(taskSubitems).where(eq(taskSubitems.id, id)).get();
+  if (!item) return { ok: false, error: "Item não encontrado." };
+  db.update(taskSubitems).set({ done: !item.done }).where(eq(taskSubitems.id, id)).run();
+  revalidate();
+  return { ok: true };
+}
+
+export async function deleteSubitemAction(id: string): Promise<ActionResult> {
+  db.delete(taskSubitems).where(eq(taskSubitems.id, id)).run();
+  revalidate();
   return { ok: true };
 }

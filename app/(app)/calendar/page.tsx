@@ -1,12 +1,16 @@
-import { CalendarDays } from "lucide-react";
-import { ModulePlaceholder } from "@/components/shared/module-placeholder";
+import { PageHeader } from "@/components/shared/page-header";
+import { CalendarClient } from "@/features/calendar/components/calendar-client";
+import { getEvents } from "@/features/calendar/queries";
+import { getTasksWithMeta, getCategories } from "@/features/tasks/queries";
 
-export default function CalendarPage() {
+export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
+  const sp = await searchParams;
+  const [events, tasks, categories] = await Promise.all([getEvents(), getTasksWithMeta(), getCategories()]);
+  const taskRows = tasks.map((t) => ({ id: t.id, title: t.title, dueDate: t.dueDate, dueTime: t.dueTime, status: t.status, priority: t.priority, projectName: t.projectName }));
   return (
-    <ModulePlaceholder
-      title="Calendário"
-      description="Visualize tarefas, eventos e compromissos em uma linha do tempo centralizada."
-      icon={CalendarDays}
-    />
+    <div className="space-y-6">
+      <PageHeader title="Calendário" description="Veja tarefas, prazos e eventos em um só lugar." />
+      <CalendarClient events={events} tasks={taskRows} categories={categories} initialDate={sp.date} />
+    </div>
   );
 }

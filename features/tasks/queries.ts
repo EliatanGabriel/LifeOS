@@ -1,82 +1,100 @@
-import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { tasks } from "@/db/schema";
+import { tasks, taskSubitems, taskCategories, projects } from "@/db/schema";
 import { todayISO } from "@/lib/utils";
+
+export type TaskRow = typeof tasks.$inferSelect & {
+  categoryName: string | null;
+  categoryColor: string | null;
+  projectName: string | null;
+  subitemsTotal: number;
+  subitemsDone: number;
+};
+
+export async function getCategories() {
+  return db.select().from(taskCategories).orderBy(asc(taskCategories.name)).all();
+}
+
+export async function getProjectsLite() {
+  return db.select({ id: projects.id, name: projects.name }).from(projects).orderBy(asc(projects.name)).all();
+}
 
 export async function getTaskSummary() {
   const today = todayISO();
-  const [totalRow] = db
-    .select({ count: sql<number>`count(*)` })
-    .from(tasks)
-    .where(isNull(tasks.deletedAt))
-    .all();
-
-  const [doneRow] = db
-    .select({ count: sql<number>`count(*)` })
-    .from(tasks)
-    .where(and(isNull(tasks.deletedAt), eq(tasks.status, "done")))
-    .all();
-
-  const [todayRow] = db
-    .select({ count: sql<number>`count(*)` })
-    .from(tasks)
-    .where(and(isNull(tasks.deletedAt), eq(tasks.dueDate, today), ne(tasks.status, "done")))
-    .all();
-
-  const [overdueRow] = db
-    .select({ count: sql<number>`count(*)` })
-    .from(tasks)
-    .where(
-      and(
-        isNull(tasks.deletedAt),
-        ne(tasks.status, "done"),
-        sql`${tasks.dueDate} is not null and ${tasks.dueDate} < ${today}`,
-      ),
-    )
-    .all();
-
-  const total = Number(totalRow?.count ?? 0);
-  const done = Number(doneRow?.count ?? 0);
-  return {
-    total,
-    done,
-    pending: total - done,
-    today: Number(todayRow?.count ?? 0),
-    overdue: Number(overdueRow?.count ?? 0),
-  };
+  const all = db.select().from(tasks).where(isNull(tasks.deletedAt)).all();
+  const total = all.length;
+  const done = all.filter((t) => t.status === "done").length;
+  const todayCount = all.filter((t) => t.dueDate === today && t.status !== "done").length;
+  const overdue = all.filter((t) => t.dueDate && t.dueDate < today && t.status !== "done").length;
+  return { total, done, pending: total - done, today: todayCount, overdue };
 }
 
 export async function getTodayTasks() {
   const today = todayISO();
-  return db
-    .select()
-    .from(tasks)
-    .where(and(isNull(tasks.deletedAt), eq(tasks.dueDate, today)))
-    .orderBy(asc(tasks.status), desc(tasks.priority), asc(tasks.createdAt))
-    .limit(8)
-    .all();
+  return db.select().from(tasks)
+    .where(and(isNull(tasks.deletedAt), eq(tasks.dueDate, today), ne(tasks.status, "done")))
+    .orderBy(desc(tasks.priority), asc(tasks.dueTime), asc(tasks.createdAt))
+    .limit(8).all();
 }
 
-export async function getRecentTasks() {
-  return db
-    .select()
-    .from(tasks)
-    .where(isNull(tasks.deletedAt))
-    .orderBy(desc(tasks.createdAt))
-    .limit(8)
-    .all();
+export async function getUpcomingTasks() {
+  const today = todayISO();
+  return db.select().from(tasks)
+    .where(and(isNull(tasks.deletedAt), ne(tasks.status, "done"), sql`${tasks.dueDate} is not null and ${tasks.dueDate} >= ${today}`))
+    .orderBy(asc(tasks.dueDate), asc(tasks.dueTime), desc(tasks.priority))
+    .limit(8).all();
 }
 
-export async function getAllTasks() {
-  return db
-    .select()
+export async function getTasksWithMeta(): Promise<TaskRow[]> {
+  const rows = db.select({
+    task: tasks,
+    categoryName: taskCategories.name,
+    categoryColor: taskCategories.color,
+    projectName: projects.name,
+  })
     .from(tasks)
+    .leftJoin(taskCategories, eq(tasks.categoryId, taskCategories.id))
+    .leftJoin(projects, eq(tasks.projectId, projects.id))
     .where(isNull(tasks.deletedAt))
     .orderBy(
       sql`case when ${tasks.status} = 'done' then 1 else 0 end`,
       sql`case when ${tasks.dueDate} is null then 1 else 0 end`,
       asc(tasks.dueDate),
+      asc(tasks.dueTime),
       desc(tasks.createdAt),
-    )
-    .all();
+    ).all();
+
+  const ids = rows.map((r) => r.task.id);
+  const subs = ids.length
+    ? db.select().from(taskSubitems).where(inArray(taskSubitems.taskId, ids)).all()
+    : [];
+  const byTask = new Map<string, { total: number; done: number }>();
+  for (const s of subs) {
+    const cur = byTask.get(s.taskId) ?? { total: 0, done: 0 };
+    cur.total += 1;
+    if (s.done) cur.done += 1;
+    byTask.set(s.taskId, cur);
+  }
+
+  return rows.map((r) => ({
+    ...r.task,
+    categoryName: r.categoryName ?? null,
+    categoryColor: r.categoryColor ?? null,
+    projectName: r.projectName ?? null,
+    subitemsTotal: byTask.get(r.task.id)?.total ?? 0,
+    subitemsDone: byTask.get(r.task.id)?.done ?? 0,
+  }));
+}
+
+export async function getSubitems(taskId: string) {
+  return db.select().from(taskSubitems).where(eq(taskSubitems.taskId, taskId)).orderBy(asc(taskSubitems.order), asc(taskSubitems.createdAt)).all();
+}
+
+export async function getSubitemsForTasks(taskIds: string[]) {
+  if (taskIds.length === 0) return [] as (typeof taskSubitems.$inferSelect)[];
+  return db.select().from(taskSubitems).where(inArray(taskSubitems.taskId, taskIds)).orderBy(asc(taskSubitems.order), asc(taskSubitems.createdAt)).all();
+}
+
+export async function getAllTasks() {
+  return db.select().from(tasks).where(isNull(tasks.deletedAt)).orderBy(desc(tasks.createdAt)).all();
 }

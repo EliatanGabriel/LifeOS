@@ -22,3 +22,27 @@ export function todayISO() {
 export function uid() {
   return crypto.randomUUID();
 }
+
+export function formatDateBR(dateStr: string) {
+  const [y, m, d] = dateStr.split("-");
+  if (!y || !m || !d) return dateStr;
+  return `${d}/${m}/${y}`;
+}
+
+export function addDays(dateStr: string, days: number) {
+  const d = new Date(dateStr + "T00:00:00");
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+export function addMonths(dateStr: string, months: number) {
+  const d = new Date(dateStr + "T00:00:00");
+  d.setMonth(d.getMonth() + months);
+  return d.toISOString().slice(0, 10);
+}
+
+export function nextRecurrenceDate(dateStr: string, recurrence: "daily" | "weekly" | "monthly") {
+  if (recurrence === "daily") return addDays(dateStr, 1);
+  if (recurrence === "weekly") return addDays(dateStr, 7);
+  return addMonths(dateStr, 1);
+}
