@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { navItems, bottomNavItems } from "./nav-items";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { ThemeToggle } from "./theme-toggle";
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -31,15 +32,18 @@ export function AppSidebar() {
             </div>
           )}
         </Link>
-        <Button
-          variant="ghost"
-          size="icon"
-          className={cn("size-8 shrink-0 text-muted-foreground", collapsed && "mx-auto")}
-          onClick={() => setCollapsed((v) => !v)}
-          aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
-        >
-          {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
-        </Button>
+        <div className={cn("flex items-center gap-1", collapsed && "mx-auto flex-col")}>
+          {!collapsed && <ThemeToggle />}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8 shrink-0 text-muted-foreground"
+            onClick={() => setCollapsed((v) => !v)}
+            aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
+          >
+            {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+          </Button>
+        </div>
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
@@ -71,7 +75,12 @@ export function AppSidebar() {
         })}
       </nav>
 
-      <div className="border-t border-sidebar-border p-3">
+      <div className="border-t border-sidebar-border p-3 space-y-1">
+        {collapsed && (
+          <div className="flex justify-center pb-1">
+            <ThemeToggle />
+          </div>
+        )}
         {bottomNavItems.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { navItems, bottomNavItems } from "./nav-items";
 import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { ThemeToggle } from "./theme-toggle";
 
 export function MobileNav() {
   const pathname = usePathname();
@@ -22,10 +23,12 @@ export function MobileNav() {
         </div>
         <span className="text-sm font-semibold tracking-tight">LifeOS</span>
       </Link>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger className={buttonVariants({ variant: "ghost", size: "icon" })} aria-label="Abrir menu">
-          <Menu className="size-5" />
-        </SheetTrigger>
+      <div className="flex items-center gap-1">
+        <ThemeToggle />
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger className={buttonVariants({ variant: "ghost", size: "icon" })} aria-label="Abrir menu">
+            <Menu className="size-5" />
+          </SheetTrigger>
         <SheetContent side="left" className="w-72 p-0">
           <SheetHeader className="border-b px-5 py-4">
             <SheetTitle className="flex items-center gap-2 text-left">
@@ -58,7 +61,8 @@ export function MobileNav() {
             })}
           </nav>
         </SheetContent>
-      </Sheet>
+        </Sheet>
+      </div>
     </header>
   );
 }
