@@ -83,7 +83,7 @@ function runAction(automation: Automation, event: string, payload: EventPayload)
         achievedAt: new Date().toISOString(), createdAt: new Date().toISOString(),
       }).onConflictDoNothing().run();
       if (res.changes > 0) {
-        insertNotification({ category: "achievement", title, body, href, sourceType, sourceId, dedupKey: `ach:${sourceType}:${sourceId}` });
+        insertNotification({ category: event === "goal.completed" ? "goal_achieved" : "achievement", title, body, href, sourceType, sourceId, dedupKey: `ach:${sourceType}:${sourceId}` });
       }
       return `Conquista registrada: ${title}`;
     }
