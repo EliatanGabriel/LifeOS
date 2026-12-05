@@ -1,0 +1,5 @@
+import { z } from "zod";
+export const weeklyPlanSchema = z.object({ weekStart:z.string().min(1), priorities:z.string().optional().or(z.literal("")), goalsText:z.string().optional().or(z.literal("")), wins:z.string().optional().or(z.literal("")), pending:z.string().optional().or(z.literal("")), lessons:z.string().optional().or(z.literal("")) });
+export const monthlyPlanSchema = z.object({ month:z.string().min(1), objectives:z.string().optional().or(z.literal("")), priorities:z.string().optional().or(z.literal("")), wins:z.string().optional().or(z.literal("")), review:z.string().optional().or(z.literal("")) });
+export const yearlyPlanSchema = z.object({ year:z.coerce.number().int(), vision:z.string().optional().or(z.literal("")), priorities:z.string().optional().or(z.literal("")), wins:z.string().optional().or(z.literal("")), review:z.string().optional().or(z.literal("")) });
+export const wheelSchema = z.object({ date:z.string().min(1), notes:z.string().optional().or(z.literal("")), scores:z.string().min(2) }); // scores = JSON

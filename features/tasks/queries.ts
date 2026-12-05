@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { tasks, taskSubitems, taskCategories, projects } from "@/db/schema";
+import { tasks, taskSubitems, taskCategories, projects, goals, areas } from "@/db/schema";
 import { todayISO } from "@/lib/utils";
 
 export type TaskRow = typeof tasks.$inferSelect & {
@@ -97,4 +97,12 @@ export async function getSubitemsForTasks(taskIds: string[]) {
 
 export async function getAllTasks() {
   return db.select().from(tasks).where(isNull(tasks.deletedAt)).orderBy(desc(tasks.createdAt)).all();
+}
+
+
+export async function getGoalsLite() {
+  return db.select({ id: goals.id, name: goals.title }).from(goals).orderBy(asc(goals.title)).all();
+}
+export async function getAreasLite() {
+  return db.select({ id: areas.id, name: areas.name }).from(areas).orderBy(asc(areas.name)).all();
 }

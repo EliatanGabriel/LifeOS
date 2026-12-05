@@ -13,6 +13,8 @@ export const taskSchema = z.object({
   dueTime: z.string().optional().or(z.literal("")),
   categoryId: z.string().optional().or(z.literal("")),
   projectId: z.string().optional().or(z.literal("")),
+  goalId: z.string().optional().or(z.literal("")),
+  areaId: z.string().optional().or(z.literal("")),
   recurrence: taskRecurrenceSchema.default("none"),
   reminderAt: z.string().optional().or(z.literal("")),
 });

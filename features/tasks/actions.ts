@@ -27,6 +27,8 @@ function parseTask(formData: FormData) {
     dueTime: String(formData.get("dueTime") ?? ""),
     categoryId: String(formData.get("categoryId") ?? ""),
     projectId: String(formData.get("projectId") ?? ""),
+    goalId: String(formData.get("goalId") ?? ""),
+    areaId: String(formData.get("areaId") ?? ""),
     recurrence: String(formData.get("recurrence") ?? "none"),
     reminderAt: String(formData.get("reminderAt") ?? ""),
   });
@@ -42,6 +44,8 @@ function values(data: ReturnType<typeof taskSchema.parse>, now: string) {
     dueTime: data.dueTime || null,
     categoryId: data.categoryId || null,
     projectId: data.projectId || null,
+    goalId: data.goalId || null,
+    areaId: data.areaId || null,
     recurrence: data.recurrence,
     reminderAt: data.reminderAt || null,
     updatedAt: now,

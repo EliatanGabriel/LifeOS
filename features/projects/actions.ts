@@ -18,11 +18,13 @@ function parse(fd: FormData){
     startDate: String(fd.get("startDate") ?? ""),
     dueDate: String(fd.get("dueDate") ?? ""),
     categoryId: String(fd.get("categoryId") ?? ""),
+    areaId: String(fd.get("areaId") ?? ""),
+    goalId: String(fd.get("goalId") ?? ""),
     notes: String(fd.get("notes") ?? ""),
   });
 }
-type ProjectData = { name:string; description?:string; status:"active"|"paused"|"done"|"archived"; priority:"low"|"medium"|"high"|"urgent"; startDate?:string; dueDate?:string; categoryId?:string; notes?:string };
-const toValues = (d: ProjectData, now: string) => ({ name:d.name, description:d.description||null, status:d.status, priority:d.priority, startDate:d.startDate||null, dueDate:d.dueDate||null, categoryId:d.categoryId||null, notes:d.notes||null, updatedAt: now });
+type ProjectData = { name:string; description?:string; status:"active"|"paused"|"done"|"archived"; priority:"low"|"medium"|"high"|"urgent"; startDate?:string; dueDate?:string; categoryId?:string; areaId?:string; goalId?:string; notes?:string };
+const toValues = (d: ProjectData, now: string) => ({ name:d.name, description:d.description||null, status:d.status, priority:d.priority, startDate:d.startDate||null, dueDate:d.dueDate||null, categoryId:d.categoryId||null, areaId:d.areaId||null, goalId:d.goalId||null, notes:d.notes||null, updatedAt: now });
 
 export async function createProjectAction(formData: FormData): Promise<ActionResult> {
   const parsed = parse(formData);

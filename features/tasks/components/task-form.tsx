@@ -14,14 +14,22 @@ type Option = { id: string; name: string };
 export function TaskForm({
   categories,
   projects,
+  goals = [],
+  areas = [],
   defaultDueDate,
   defaultProjectId,
+  defaultGoalId,
+  defaultAreaId,
   compact,
 }: {
   categories: Option[];
   projects: Option[];
+  goals?: Option[];
+  areas?: Option[];
   defaultDueDate?: string;
   defaultProjectId?: string;
+  defaultGoalId?: string;
+  defaultAreaId?: string;
   compact?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +40,8 @@ export function TaskForm({
   const [recurrence, setRecurrence] = useState("none");
   const [categoryId, setCategoryId] = useState("none");
   const [projectId, setProjectId] = useState(defaultProjectId ?? "none");
+  const [goalId, setGoalId] = useState(defaultGoalId ?? "none");
+  const [areaId, setAreaId] = useState(defaultAreaId ?? "none");
 
   function onSubmit(formData: FormData) {
     setError(null);
@@ -40,6 +50,8 @@ export function TaskForm({
     formData.set("recurrence", recurrence);
     formData.set("categoryId", categoryId === "none" ? "" : categoryId);
     formData.set("projectId", projectId === "none" ? "" : projectId);
+    formData.set("goalId", goalId === "none" ? "" : goalId);
+    formData.set("areaId", areaId === "none" ? "" : areaId);
     startTransition(async () => {
       const result = await createTaskAction(formData);
       if (!result.ok) { setError(result.error); return; }
@@ -47,6 +59,8 @@ export function TaskForm({
       form?.reset();
       setPriority("medium"); setStatus("todo"); setRecurrence("none"); setCategoryId("none");
       if (!defaultProjectId) setProjectId("none");
+      if (!defaultGoalId) setGoalId("none");
+      if (!defaultAreaId) setAreaId("none");
       if (compact) setOpen(false);
     });
   }
@@ -122,6 +136,28 @@ export function TaskForm({
             <SelectContent>
               <SelectItem value="none">Sem projeto</SelectItem>
               {projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label>Meta</Label>
+          <Select value={goalId} onValueChange={(v) => v && setGoalId(v)}>
+            <SelectTrigger className="w-full"><SelectValue placeholder="Sem meta" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">Sem meta</SelectItem>
+              {goals.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-2">
+          <Label>Área da vida</Label>
+          <Select value={areaId} onValueChange={(v) => v && setAreaId(v)}>
+            <SelectTrigger className="w-full"><SelectValue placeholder="Sem área" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">Sem área</SelectItem>
+              {areas.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>

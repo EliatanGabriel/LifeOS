@@ -7,5 +7,7 @@ export const projectSchema = z.object({
   startDate: z.string().optional().or(z.literal("")),
   dueDate: z.string().optional().or(z.literal("")),
   categoryId: z.string().optional().or(z.literal("")),
+  areaId: z.string().optional().or(z.literal("")),
+  goalId: z.string().optional().or(z.literal("")),
   notes: z.string().trim().max(4000).optional().or(z.literal("")),
 });

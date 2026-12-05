@@ -1,12 +1,13 @@
-import { Target } from "lucide-react";
-import { ModulePlaceholder } from "@/components/shared/module-placeholder";
+import { PageHeader } from "@/components/shared/page-header";
+import { getGoals, getAreasLite } from "@/features/goals/queries";
+import { GoalsClient } from "@/features/goals/components/goals-client";
 
-export default function GoalsPage() {
+export default async function GoalsPage() {
+  const [goals, areas] = await Promise.all([getGoals(), getAreasLite()]);
   return (
-    <ModulePlaceholder
-      title="Metas"
-      description="Defina objetivos, marcos e acompanhe sua evolução ao longo do tempo."
-      icon={Target}
-    />
+    <div className="space-y-6">
+      <PageHeader title="Metas" description="Defina objetivos claros, acompanhe progresso e conecte metas às suas ações." />
+      <GoalsClient goals={goals} areas={areas} />
+    </div>
   );
 }

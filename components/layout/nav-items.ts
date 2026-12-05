@@ -9,8 +9,10 @@ import {
   Wallet,
   NotebookPen,
   Layers,
-  BookOpen,
   Tags,
+  ListChecks,
+  CalendarRange,
+  Radar,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -30,10 +32,12 @@ export const navItems: NavItem[] = [
   { label: "Projetos", href: "/projects", icon: FolderKanban },
   { label: "Metas", href: "/goals", icon: Target },
   { label: "Hábitos", href: "/habits", icon: Repeat },
+  { label: "Rotinas", href: "/routines", icon: ListChecks },
   { label: "Finanças", href: "/finance", icon: Wallet },
   { label: "Notas", href: "/notes", icon: NotebookPen },
   { label: "Áreas da vida", href: "/areas", icon: Layers },
-  { label: "Revisões", href: "/reviews", icon: BookOpen },
+  { label: "Planejamento", href: "/planning", icon: CalendarRange },
+  { label: "Roda da Vida", href: "/wheel", icon: Radar },
   { label: "Categorias", href: "/categories", icon: Tags },
 ];
 

@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TaskForm } from "@/features/tasks/components/task-form";
 import { TasksClient } from "@/features/tasks/components/tasks-client";
-import { getCategories, getProjectsLite, getTaskSummary, getTasksWithMeta, getSubitemsForTasks } from "@/features/tasks/queries";
+import { getCategories, getProjectsLite, getTaskSummary, getTasksWithMeta, getSubitemsForTasks, getGoalsLite, getAreasLite } from "@/features/tasks/queries";
 
 export default async function TasksPage({
   searchParams,
@@ -12,11 +12,13 @@ export default async function TasksPage({
   searchParams: Promise<{ view?: string; project?: string }>;
 }) {
   const sp = await searchParams;
-  const [tasks, summary, categories, projects] = await Promise.all([
+  const [tasks, summary, categories, projects, goals, areas] = await Promise.all([
     getTasksWithMeta(),
     getTaskSummary(),
     getCategories(),
     getProjectsLite(),
+    getGoalsLite(),
+    getAreasLite(),
   ]);
   const subitems = await getSubitemsForTasks(tasks.map((t) => t.id));
   const view = (sp.view === "today" || sp.view === "upcoming" || sp.view === "overdue" || sp.view === "done" ? sp.view : "all") as "all"|"today"|"upcoming"|"overdue"|"done";
@@ -42,7 +44,7 @@ export default async function TasksPage({
             <CardDescription>Capture o que precisa ser feito. Você pode detalhar depois.</CardDescription>
           </CardHeader>
           <CardContent>
-            <TaskForm categories={categories} projects={projects} />
+            <TaskForm categories={categories} projects={projects} goals={goals} areas={areas} />
           </CardContent>
         </Card>
 

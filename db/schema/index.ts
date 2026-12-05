@@ -5,3 +5,7 @@ export * from "./projects";
 export * from "./inbox";
 export * from "./calendar";
 export * from "./notes";
+export * from "./goals";
+export * from "./habits";
+export * from "./routines";
+export * from "./planning";

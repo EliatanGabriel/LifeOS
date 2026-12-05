@@ -15,6 +15,13 @@
       "when": 1796437673257,
       "tag": "0001_careless_vampiro",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796438705623,
+      "tag": "0002_bumpy_swordsman",
+      "breakpoints": true
     }
   ]
 }
