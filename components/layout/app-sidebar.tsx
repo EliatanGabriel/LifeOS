@@ -8,10 +8,16 @@ import { navItems, bottomNavItems } from "./nav-items";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { ThemeToggle } from "./theme-toggle";
+import { usePreferences } from "@/features/settings/preferences-provider";
+import { updateAppearanceAction } from "@/features/settings/actions";
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
+  const prefs = usePreferences();
+  const [collapsed, setCollapsedState] = useState(prefs.appearance.sidebarCollapsed);
+  const setCollapsed = (updater: (v: boolean) => boolean) => {
+    setCollapsedState((prev) => { const next = updater(prev); updateAppearanceAction({ sidebarCollapsed: next }); return next; });
+  };
 
   return (
     <aside

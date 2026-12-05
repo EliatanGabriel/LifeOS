@@ -17,13 +17,19 @@ export async function GET(_req: Request, { params }: { params: Promise<{ name: s
   const data = fs.readFileSync(filePath);
   const ext = path.extname(safe).toLowerCase();
   const mime = mimeFromExt(ext);
-  return new NextResponse(new Uint8Array(data), {
-    headers: {
-      "Content-Type": mime,
-      "Content-Length": String(data.length),
-      "Cache-Control": "public, max-age=31536000, immutable",
-    },
-  });
+  const isSvg = ext === ".svg";
+  const headers: Record<string, string> = {
+    "Content-Type": mime,
+    "Content-Length": String(data.length),
+    "Cache-Control": "public, max-age=31536000, immutable",
+    "X-Content-Type-Options": "nosniff",
+    // sandbox + CSP impedem execução de scripts em SVG/HTML servidos
+    "Content-Security-Policy": "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox",
+  };
+  // SVG pode conter scripts → servir como download para não executar inline
+  if (isSvg) headers["Content-Disposition"] = `attachment; filename="${safe}"`;
+  if (new URL(_req.url).searchParams.get("download") === "1") headers["Content-Disposition"] = `attachment; filename="${safe}"`;
+  return new NextResponse(new Uint8Array(data), { headers });
 }
 
 function mimeFromExt(ext: string): string {

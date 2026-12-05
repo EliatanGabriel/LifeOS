@@ -4,6 +4,8 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { financeAccounts, financeCategories, financeTransactions, financePayables, financeReceivables, financeCreditCards, financeCardPurchases, financeCardCharges, financeBudgets, financeInvestments, financeInvestmentMoves, financeAssets, financeLiabilities, financeGoalLinks, financeGoalContributions } from "@/db/schema";
 import { uid, todayISO } from "@/lib/utils";
+import { scanScheduledEvents } from "@/features/automations/scheduler";
+import { recordActivity } from "@/lib/activity";
 import { toCents, invoiceMonthForPurchase, addMonthsKey } from "./utils";
 import { accountSchema, categorySchema, txSchema, transferSchema, payableSchema, receivableSchema, cardSchema, purchaseSchema, budgetSchema, investmentSchema, moveSchema, assetSchema, liabilitySchema } from "./schemas";
 
@@ -38,6 +40,8 @@ export async function createTransactionAction(fd: FormData): Promise<ActionResul
   const p = txSchema.safeParse(Object.fromEntries(fd)); if(!p.success) return {ok:false,error:p.error.issues[0]?.message ?? "Dados inválidos."};
   const now=new Date().toISOString();
   db.insert(financeTransactions).values({ id:uid(), type:p.data.type, description:p.data.description, amountCents:toCents(p.data.amount), date:p.data.date, accountId:p.data.accountId||null, categoryId:p.data.categoryId||null, source:p.data.source||null, paymentMethod:p.data.paymentMethod||null, notes:p.data.notes||null, status:"paid", paidAt:p.data.date, createdAt:now, updatedAt:now }).run();
+  recordActivity({ type: p.data.type==="income" ? "finance.income" : "finance.expense", title: p.data.description, entityType:"transaction", href:"/finance/transactions" });
+  try { scanScheduledEvents(); } catch { /* noop */ }
   rev(); return {ok:true};
 }
 export async function deleteTransactionAction(id:string): Promise<ActionResult>{ db.delete(financeTransactions).where(eq(financeTransactions.id,id)).run(); rev(); return {ok:true}; }

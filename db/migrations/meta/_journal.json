@@ -50,6 +50,20 @@
       "when": 1796495273606,
       "tag": "0006_regular_vermin",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796495930468,
+      "tag": "0007_concerned_nomad",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796497389044,
+      "tag": "0008_performance_indexes",
+      "breakpoints": true
     }
   ]
 }

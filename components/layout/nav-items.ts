@@ -20,6 +20,12 @@ import {
   CalendarRange,
   Radar,
   Settings,
+  Bell,
+  BellRing,
+  Zap,
+  Sparkles,
+  BarChart3,
+  BookOpen,
   type LucideIcon,
 } from "lucide-react";
 
@@ -32,6 +38,8 @@ export type NavItem = {
 
 export const navItems: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Notificações", href: "/notifications", icon: Bell },
+  { label: "Lembretes", href: "/reminders", icon: BellRing },
   { label: "Inbox", href: "/inbox", icon: Inbox },
   { label: "Tarefas", href: "/tasks", icon: CheckSquare },
   { label: "Calendário", href: "/calendar", icon: CalendarDays },
@@ -51,6 +59,10 @@ export const navItems: NavItem[] = [
   { label: "Planejamento", href: "/planning", icon: CalendarRange },
   { label: "Roda da Vida", href: "/wheel", icon: Radar },
   { label: "Categorias", href: "/categories", icon: Tags },
+  { label: "Insights", href: "/insights", icon: Sparkles },
+  { label: "Estatísticas", href: "/reports", icon: BarChart3 },
+  { label: "Automações", href: "/automations", icon: Zap },
+  { label: "Revisão semanal", href: "/reviews", icon: BookOpen },
 ];
 
 export const bottomNavItems: NavItem[] = [

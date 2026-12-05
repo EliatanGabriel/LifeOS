@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { goals, goalMilestones, goalUpdates, tasks } from "@/db/schema";
 import { uid } from "@/lib/utils";
+import { emitEvent } from "@/features/automations/engine";
 import { goalSchema, milestoneSchema } from "./schemas";
 
 export type ActionResult = { ok:true }|{ok:false;error:string};
@@ -34,7 +35,9 @@ export async function updateGoalAction(formData: FormData): Promise<ActionResult
   if (!parsed.success) return { ok:false, error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
   const d = parsed.data; const now = new Date().toISOString();
   const progress = calcProgress(d.metricType,d.startValue,d.targetValue,d.currentValue,d.status);
+  const existing = db.select().from(goals).where(eq(goals.id,id)).get();
   db.update(goals).set({ title:d.title, description:d.description||null, motivation:d.motivation||null, horizon:d.horizon, areaId:d.areaId||null, priority:d.priority, status:d.status, startDate:d.startDate||null, targetDate:d.targetDate||null, metricType:d.metricType, unit:d.unit||null, startValue:d.startValue, targetValue:d.targetValue, currentValue:d.currentValue, progressPercent:progress, updatedAt:now }).where(eq(goals.id,id)).run();
+  if (progress>=100 && existing && existing.progressPercent<100) emitEvent("goal.completed", { sourceType:"goal", sourceId:id, title:d.title, href:`/goals/${id}`, percent:100, status:"done" });
   revalidate(id); return { ok:true };
 }
 export async function deleteGoalAction(id:string): Promise<ActionResult> {
@@ -71,5 +74,6 @@ export async function addGoalUpdateAction(formData: FormData): Promise<ActionRes
   const now = new Date().toISOString();
   db.insert(goalUpdates).values({ id:uid(), goalId, note: note||null, progressPercent:progress, currentValue, createdAt: now }).run();
   db.update(goals).set({ currentValue, progressPercent:progress, updatedAt: now, status: progress>=100 && g.status==="active" ? "done" : g.status }).where(eq(goals.id,goalId)).run();
+  if (progress>=100 && g.progressPercent<100) emitEvent("goal.completed", { sourceType:"goal", sourceId:goalId, title:g.title, href:`/goals/${goalId}`, percent:100, status:"done" });
   revalidate(goalId); return { ok:true };
 }

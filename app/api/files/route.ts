@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { storedFiles } from "@/db/schema";
 import { uid } from "@/lib/utils";
+import { isSafeUploadExtension, safeFileName } from "@/lib/security";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -39,7 +40,8 @@ export async function POST(request: Request) {
     if (!file || typeof file === "string") return NextResponse.json({ ok: false, error: "Nenhum arquivo enviado." }, { status: 400 });
 
     const blob = file as File;
-    const originalName = blob.name || "arquivo";
+    const originalName = safeFileName(blob.name || "arquivo");
+    if (!isSafeUploadExtension(originalName)) return NextResponse.json({ ok: false, error: "Extensão de arquivo não permitida por segurança." }, { status: 415 });
     const mimeType = blob.type || "application/octet-stream";
 
     if (blob.size > MAX_BYTES) return NextResponse.json({ ok: false, error: "Arquivo excede o limite de 25 MB." }, { status: 413 });

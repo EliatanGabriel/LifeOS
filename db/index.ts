@@ -6,6 +6,12 @@ import path from "node:path";
 import * as schema from "./schema";
 
 let _db: BetterSQLite3Database<typeof schema> | null = null;
+let _sqlite: Database.Database | null = null;
+
+export function getDbPath(): string {
+  const dataDir = path.join(process.cwd(), "data");
+  return path.join(dataDir, "lifeos.db");
+}
 
 function getDb() {
   if (_db) return _db;
@@ -15,7 +21,7 @@ function getDb() {
     fs.mkdirSync(dataDir, { recursive: true });
   }
 
-  const sqlitePath = path.join(dataDir, "lifeos.db");
+  const sqlitePath = getDbPath();
   const sqlite = new Database(sqlitePath);
 
   sqlite.pragma("journal_mode = WAL");
@@ -23,6 +29,7 @@ function getDb() {
   sqlite.pragma("busy_timeout = 5000");
 
   _db = drizzle(sqlite, { schema });
+  _sqlite = sqlite;
 
   const migrationsFolder = path.join(process.cwd(), "db", "migrations");
   if (fs.existsSync(migrationsFolder)) {
@@ -42,5 +49,22 @@ export const db = new Proxy({} as BetterSQLite3Database<typeof schema>, {
     return value;
   },
 });
+
+/** acesso à instância SQLite bruta (backup/restauração) */
+export function getRawDb(): Database.Database {
+  getDb();
+  return _sqlite as Database.Database;
+}
+
+/** checkpoint WAL para garantir arquivo consistente antes de copiar */
+export function checkpointDb(): void {
+  try { getRawDb().pragma("wal_checkpoint(TRUNCATE)"); } catch { /* noop */ }
+}
+
+/** fecha e reseta a conexão (usado após restauração de backup) */
+export function closeDb(): void {
+  try { _sqlite?.close(); } catch { /* noop */ }
+  _db = null; _sqlite = null;
+}
 
 export { schema };

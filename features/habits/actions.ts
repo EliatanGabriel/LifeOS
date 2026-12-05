@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { habits, habitLogs } from "@/db/schema";
 import { uid, todayISO } from "@/lib/utils";
+import { emitEvent } from "@/features/automations/engine";
 import { habitSchema } from "./schemas";
 
 export type ActionResult = { ok:true }|{ok:false;error:string};
@@ -44,6 +45,8 @@ export async function logHabitAction(formData: FormData): Promise<ActionResult> 
     db.delete(habitLogs).where(eq(habitLogs.id, existing.id)).run(); // toggle off
   } else {
     db.insert(habitLogs).values({ id:uid(), habitId, date, done:true, note: note||null, createdAt:new Date().toISOString() }).run();
+    const h = db.select().from(habits).where(eq(habits.id, habitId)).get();
+    emitEvent("habit.completed", { sourceType:"habit", sourceId:habitId, title: h?.name ?? "Hábito", href:"/habits", date, categoryId: h?.categoryId ?? null });
   }
   revalidate(); return {ok:true};
 }

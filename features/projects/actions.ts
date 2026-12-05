@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { projects } from "@/db/schema";
 import { uid } from "@/lib/utils";
+import { emitEvent } from "@/features/automations/engine";
 import { projectSchema } from "./schemas";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -38,7 +39,9 @@ export async function updateProjectAction(formData: FormData): Promise<ActionRes
   const parsed = parse(formData);
   if (!id) return { ok:false, error:"Projeto inválido." };
   if (!parsed.success) return { ok:false, error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
+  const existing = db.select().from(projects).where(eq(projects.id, id)).get();
   db.update(projects).set(toValues(parsed.data, new Date().toISOString())).where(eq(projects.id, id)).run();
+  if (parsed.data.status==="done" && existing && existing.status!=="done") emitEvent("project.completed", { sourceType:"project", sourceId:id, title:parsed.data.name, href:`/projects/${id}`, status:"done" });
   revalidate(); return { ok:true };
 }
 export async function deleteProjectAction(id: string): Promise<ActionResult> {

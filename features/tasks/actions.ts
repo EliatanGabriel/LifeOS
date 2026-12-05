@@ -6,6 +6,8 @@ import { db } from "@/db";
 import { tasks, taskSubitems } from "@/db/schema";
 import { nextRecurrenceDate, uid } from "@/lib/utils";
 import { subitemSchema, taskSchema } from "./schemas";
+import { emitEvent } from "@/features/automations/engine";
+import { recordActivity } from "@/lib/activity";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -56,12 +58,14 @@ export async function createTaskAction(formData: FormData): Promise<ActionResult
   const parsed = parseTask(formData);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
   const now = new Date().toISOString();
+  const newId = uid();
   db.insert(tasks).values({
-    id: uid(),
+    id: newId,
     ...values(parsed.data, now),
     completedAt: parsed.data.status === "done" ? now : null,
     createdAt: now,
   }).run();
+  recordActivity({ type: "task.created", title: `Tarefa criada: ${parsed.data.title}`, entityType: "task", entityId: newId, href: `/tasks/${newId}` });
   revalidate();
   return { ok: true };
 }
@@ -78,6 +82,11 @@ export async function updateTaskAction(formData: FormData): Promise<ActionResult
     ...values(parsed.data, now),
     completedAt: parsed.data.status === "done" ? (existing.completedAt ?? now) : null,
   }).where(eq(tasks.id, id)).run();
+  if (parsed.data.status === "done" && existing.status !== "done") {
+    emitEvent("task.completed", { sourceType: "task", sourceId: id, title: parsed.data.title, href: `/tasks/${id}`, date: now.slice(0, 10), status: "done" });
+  } else {
+    recordActivity({ type: "task.updated", title: `Tarefa atualizada: ${parsed.data.title}`, entityType: "task", entityId: id, href: `/tasks/${id}` });
+  }
   revalidate();
   return { ok: true };
 }
@@ -116,6 +125,11 @@ export async function toggleTaskStatusAction(taskId: string): Promise<ActionResu
     }).run();
   }
 
+  if (nextStatus === "done") {
+    emitEvent("task.completed", { sourceType: "task", sourceId: taskId, title: existing.title, href: `/tasks/${taskId}`, date: now.slice(0, 10), status: "done", priority: existing.priority, categoryId: existing.categoryId });
+  } else {
+    recordActivity({ type: "task.updated", title: `Tarefa reaberta: ${existing.title}`, entityType: "task", entityId: taskId, href: `/tasks/${taskId}` });
+  }
   revalidate();
   return { ok: true };
 }
@@ -129,6 +143,9 @@ export async function setTaskStatusAction(taskId: string, status: "todo" | "doin
     completedAt: status === "done" ? (existing.completedAt ?? now) : null,
     updatedAt: now,
   }).where(eq(tasks.id, taskId)).run();
+  if (status === "done" && existing.status !== "done") {
+    emitEvent("task.completed", { sourceType: "task", sourceId: taskId, title: existing.title, href: `/tasks/${taskId}`, date: now.slice(0, 10), status: "done", priority: existing.priority, categoryId: existing.categoryId });
+  }
   revalidate();
   return { ok: true };
 }
