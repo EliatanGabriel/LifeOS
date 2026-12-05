@@ -12,6 +12,8 @@ import { getRoutines } from "@/features/routines/queries";
 import { getAreas } from "@/features/areas/queries";
 import { ensureDefaultAreasAction } from "@/features/areas/actions";
 import { getLatestWheel } from "@/features/planning/queries";
+import { getKnowledgeDashboard } from "@/features/knowledge/queries";
+import { KnowledgeWidgets } from "@/features/dashboard/components/knowledge-widgets";
 import { TaskListCompact } from "@/features/tasks/components/task-list";
 
 function getGreeting() { const hour = new Date().getHours(); if (hour < 12) return "Bom dia"; if (hour < 18) return "Boa tarde"; return "Boa noite"; }
@@ -19,8 +21,8 @@ function formatLongDate() { return new Intl.DateTimeFormat("pt-BR", { weekday: "
 
 export default async function DashboardPage() {
   await ensureDefaultAreasAction();
-  const [summary, todayTasks, projects, inbox, goals, habitsDash, routines, areas, latestWheel] = await Promise.all([
-    getTaskSummary(), getTodayTasks(), getProjects(), getInboxItems(), getGoals(), getHabitDashboard(), getRoutines(), getAreas(), getLatestWheel(),
+  const [summary, todayTasks, projects, inbox, goals, habitsDash, routines, areas, latestWheel, knowledge] = await Promise.all([
+    getTaskSummary(), getTodayTasks(), getProjects(), getInboxItems(), getGoals(), getHabitDashboard(), getRoutines(), getAreas(), getLatestWheel(), getKnowledgeDashboard(),
   ]);
   const activeProjects = projects.filter((p) => p.status === "active").length;
   const inboxCount = inbox.filter((i) => i.status === "inbox").length;
@@ -67,6 +69,8 @@ export default async function DashboardPage() {
           <CardContent>{!latestWheel ? <p className="text-sm text-muted-foreground">Nenhuma avaliação ainda. Faça sua primeira Roda da Vida.</p> : (<div className="space-y-2"><p className="text-sm font-medium">Data: {latestWheel.assessment.date}</p><div className="space-y-1.5">{latestWheel.scores.slice(0, 5).map((s) => (<div key={s.id} className="flex items-center justify-between text-xs"><span className="text-muted-foreground truncate">{s.areaName}</span><span className="font-medium">{s.score}/10</span></div>))}</div></div>)}</CardContent>
         </Card>
       </div>
+
+      <KnowledgeWidgets data={knowledge} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

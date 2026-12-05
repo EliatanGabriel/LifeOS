@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getGoalById, getGoalMilestones, getGoalUpdates, getProjectsForGoal, getTasksForGoal } from "@/features/goals/queries";
 import { addGoalMilestoneAction, addGoalUpdateAction, deleteGoalMilestoneAction, toggleGoalMilestoneAction } from "@/features/goals/actions";
+import { RelatedContent } from "@/features/relations/components/related-content";
+import { getRelatedItems } from "@/features/relations/queries";
 import { cn, formatDateBR } from "@/lib/utils";
 
 export default async function GoalDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -16,7 +18,7 @@ export default async function GoalDetailPage({ params }: { params: Promise<{ id:
   const row = await getGoalById(id);
   if (!row) notFound();
   const goal = row.goal;
-  const [milestones, updates, projects, tasks] = await Promise.all([getGoalMilestones(id), getGoalUpdates(id), getProjectsForGoal(id), getTasksForGoal(id)]);
+  const [milestones, updates, projects, tasks, related] = await Promise.all([getGoalMilestones(id), getGoalUpdates(id), getProjectsForGoal(id), getTasksForGoal(id), getRelatedItems("goal", id)]);
 
   async function addMilestone(formData: FormData) { "use server"; formData.set("goalId", id); await addGoalMilestoneAction(formData); }
   async function addUpdate(formData: FormData) { "use server"; formData.set("goalId", id); await addGoalUpdateAction(formData); }
@@ -75,6 +77,7 @@ export default async function GoalDetailPage({ params }: { params: Promise<{ id:
         <Card><CardHeader><CardTitle className="text-base">Projetos relacionados</CardTitle></CardHeader><CardContent className="space-y-2">{projects.length===0 ? <p className="text-sm text-muted-foreground">Nenhum projeto vinculado. Vincule pelo campo de projeto (edição no banco/fluxo futuro) ou crie tarefas/projetos com contexto.</p> : projects.map(p=><Link key={p.id} href={`/projects/${p.id}`} className="flex items-center justify-between rounded-lg border p-3 hover:bg-muted/30"><span className="text-sm font-medium">{p.name}</span><Badge variant="outline" className="text-[10px]">{p.status}</Badge></Link>)}</CardContent></Card>
         <Card><CardHeader><CardTitle className="text-base">Tarefas relacionadas</CardTitle></CardHeader><CardContent className="space-y-2">{tasks.length===0 ? <p className="text-sm text-muted-foreground">Nenhuma tarefa vinculada a esta meta.</p> : tasks.map(t=><div key={t.id} className="flex items-center justify-between rounded-lg border p-3"><span className={cn("text-sm", t.status==="done" && "line-through text-muted-foreground")}>{t.title}</span><Badge variant="outline" className="text-[10px]">{t.status}</Badge></div>)}</CardContent></Card>
       </div>
+      <RelatedContent entityType="goal" entityId={id} related={related} />
     </div>
   );
 }

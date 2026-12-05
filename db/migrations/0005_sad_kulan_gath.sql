@@ -1,0 +1,1 @@
+ALTER TABLE `documents` ADD `is_favorite` integer DEFAULT false NOT NULL;

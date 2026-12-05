@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { getProjectById } from "@/features/projects/queries";
+import { RelatedContent } from "@/features/relations/components/related-content";
+import { getRelatedItems } from "@/features/relations/queries";
 import { getTasksWithMeta, getSubitemsForTasks, getCategories, getProjectsLite } from "@/features/tasks/queries";
 import { TasksClient } from "@/features/tasks/components/tasks-client";
 import { TaskForm } from "@/features/tasks/components/task-form";
@@ -18,7 +20,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const project = await getProjectById(id);
   if (!project) notFound();
-  const [tasks, categories, projects] = await Promise.all([getTasksWithMeta(), getCategories(), getProjectsLite()]);
+  const [tasks, categories, projects, related] = await Promise.all([getTasksWithMeta(), getCategories(), getProjectsLite(), getRelatedItems("project", id)]);
   const projectTasks = tasks.filter((t) => t.projectId === id);
   const subitems = await getSubitemsForTasks(projectTasks.map((t) => t.id));
   const done = projectTasks.filter((t) => t.status === "done").length;
@@ -40,6 +42,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
       {project.notes && (
         <Card><CardHeader><CardTitle className="text-base">Observações</CardTitle></CardHeader><CardContent><p className="whitespace-pre-wrap text-sm text-muted-foreground">{project.notes}</p></CardContent></Card>
       )}
+
+      <RelatedContent entityType="project" entityId={id} related={related} />
 
       <div className="grid gap-6 xl:grid-cols-[380px_minmax(0,1fr)]">
         <Card className="h-fit"><CardHeader><CardTitle className="text-base">Adicionar tarefa ao projeto</CardTitle><CardDescription>Esta tarefa já ficará vinculada.</CardDescription></CardHeader><CardContent><TaskForm categories={categories} projects={projects} defaultProjectId={project.id} /></CardContent></Card>

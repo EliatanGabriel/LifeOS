@@ -7,12 +7,14 @@ import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getAreaById, getAreaDetails, getAreaStats } from "@/features/areas/queries";
 import { cn, formatDateBR } from "@/lib/utils";
+import { RelatedContent } from "@/features/relations/components/related-content";
+import { getRelatedItems } from "@/features/relations/queries";
 
 export default async function AreaDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const area = await getAreaById(id);
   if (!area) notFound();
-  const [details, stats] = await Promise.all([getAreaDetails(id), getAreaStats(id)]);
+  const [details, stats, related] = await Promise.all([getAreaDetails(id), getAreaStats(id), getRelatedItems("area", id)]);
 
   return (
     <div className="space-y-6">
@@ -33,6 +35,7 @@ export default async function AreaDetailPage({ params }: { params: Promise<{ id:
         <Card><CardHeader><CardTitle className="text-base">Hábitos relacionados</CardTitle></CardHeader><CardContent className="space-y-2">{details.habits.length===0 ? <p className="text-sm text-muted-foreground">Nenhum hábito vinculado.</p> : details.habits.map(h=><div key={h.id} className="flex items-center justify-between rounded-lg border p-3"><p className="text-sm font-medium">{h.name}</p><Badge variant="outline" className="text-[10px]">{h.status}</Badge></div>)}</CardContent></Card>
         <Card><CardHeader><CardTitle className="text-base">Tarefas relacionadas</CardTitle></CardHeader><CardContent className="space-y-2">{details.tasks.length===0 ? <p className="text-sm text-muted-foreground">Nenhuma tarefa vinculada.</p> : details.tasks.slice(0,12).map(t=><div key={t.id} className="flex items-center justify-between rounded-lg border p-3"><p className="text-sm">{t.title}</p><Badge variant="outline" className="text-[10px]">{t.status}</Badge></div>)}</CardContent></Card>
       </div>
+      <RelatedContent entityType="area" entityId={id} related={related} />
     </div>
   );
 }

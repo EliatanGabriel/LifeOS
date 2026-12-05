@@ -1,5 +1,7 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
+import { BookHeart } from "lucide-react";
 import { ChevronLeft, ChevronRight, Plus, Trash2, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,7 +37,7 @@ function fmtMonth(year:number, month:number){ return new Intl.DateTimeFormat("pt
 function fmtDay(dateStr:string){ return new Intl.DateTimeFormat("pt-BR",{weekday:"long", day:"2-digit", month:"long"}).format(new Date(dateStr+"T00:00:00")); }
 function fmtShort(dateStr:string){ return new Intl.DateTimeFormat("pt-BR",{day:"2-digit", month:"2-digit"}).format(new Date(dateStr+"T00:00:00")); }
 
-export function CalendarClient({ events, tasks, categories, initialDate }: { events: EventRow[]; tasks: TaskRow[]; categories: Category[]; initialDate?: string }) {
+export function CalendarClient({ events, tasks, categories, initialDate, journal = [] }: { events: EventRow[]; tasks: TaskRow[]; categories: Category[]; initialDate?: string; journal?: { id: string; date: string; title: string | null }[] }) {
   const today = todayISO();
   const initial = initialDate ?? today;
   const [cursor, setCursor] = useState(initial);
@@ -74,6 +76,8 @@ export function CalendarClient({ events, tasks, categories, initialDate }: { eve
   const monthCells = monthMatrix(year, month);
   const selectedTasks = tasksByDate.get(selected) ?? [];
   const selectedEvents = eventsByDate.get(selected) ?? [];
+  const journalByDate = useMemo(() => { const m = new Map<string, { id:string; date:string; title:string|null }[]>(); for (const j of journal) { const a = m.get(j.date) ?? []; a.push(j); m.set(j.date, a); } return m; }, [journal]);
+  const selectedJournal = journalByDate.get(selected) ?? [];
 
   return (
     <div className="space-y-4">
@@ -159,6 +163,9 @@ export function CalendarClient({ events, tasks, categories, initialDate }: { eve
                         <Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-destructive" disabled={pending} onClick={()=>{ if(confirm("Excluir este evento?")) startTransition(async()=>{ await deleteEventAction(ev.event.id); }); }}><Trash2 className="size-4" /></Button>
                       </div>
                     </div>
+                  ))}
+                  {selectedJournal.map(j => (
+                    <Link key={j.id} href={`/journal/${j.id}`} className="flex items-center gap-2 rounded-lg border bg-emerald-50/50 p-3 dark:bg-emerald-950/10"><BookHeart className="size-4 text-emerald-600" /><span className="text-sm">{j.title || "Diário"}</span><Badge variant="outline" className="ml-auto text-[10px]">Diário</Badge></Link>
                   ))}
                   {selectedTasks.map(t => (
                     <div key={t.id} className="flex items-center justify-between gap-3 rounded-lg border bg-amber-50/50 p-3 dark:bg-amber-950/10">
