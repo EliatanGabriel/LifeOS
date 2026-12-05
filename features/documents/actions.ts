@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { documents, documentFiles, storedFiles } from "@/db/schema";
+import { documents, documentFiles, storedFiles, documentFolders } from "@/db/schema";
 import { uid } from "@/lib/utils";
 import { z } from "zod";
 import fs from "node:fs";
@@ -35,15 +35,38 @@ export async function createDocumentAction(formData: FormData): Promise<ActionRe
   rev(); return { ok: true, id };
 }
 
-export async function updateDocumentAction(id: string, data: { title?: string; description?: string | null; category?: string | null; isFavorite?: boolean }): Promise<ActionResult> {
+export async function updateDocumentAction(id: string, data: { title?: string; description?: string | null; category?: string | null; folderId?: string | null; isFavorite?: boolean }): Promise<ActionResult> {
   const d = db.select().from(documents).where(eq(documents.id, id)).get(); if (!d) return { ok: false, error: "Documento não encontrado." };
   db.update(documents).set({
     ...(data.title !== undefined ? { title: data.title.trim() || d.title } : {}),
     ...(data.description !== undefined ? { description: data.description || null } : {}),
     ...(data.category !== undefined ? { category: data.category || null } : {}),
+    ...((data as { folderId?: string | null }).folderId !== undefined ? { folderId: (data as { folderId?: string | null }).folderId ?? null } : {}),
     ...(data.isFavorite !== undefined ? { isFavorite: data.isFavorite } : {}),
     updatedAt: new Date().toISOString(),
   }).where(eq(documents.id, id)).run();
+  rev(); return { ok: true };
+}
+
+/* ---------- Document folders ---------- */
+export async function createDocumentFolderAction(name: string): Promise<ActionResult> {
+  if (!name.trim()) return { ok: false, error: "Nome é obrigatório." };
+  const id = uid(); const now = new Date().toISOString();
+  db.insert(documentFolders).values({ id, name: name.trim().slice(0, 120), createdAt: now, updatedAt: now }).run();
+  rev(); return { ok: true, id };
+}
+export async function renameDocumentFolderAction(id: string, name: string): Promise<ActionResult> {
+  if (!name.trim()) return { ok: false, error: "Nome inválido." };
+  db.update(documentFolders).set({ name: name.trim().slice(0, 120), updatedAt: new Date().toISOString() }).where(eq(documentFolders.id, id)).run();
+  rev(); return { ok: true };
+}
+export async function deleteDocumentFolderAction(id: string): Promise<ActionResult> {
+  db.update(documents).set({ folderId: null }).where(eq(documents.folderId, id)).run();
+  db.delete(documentFolders).where(eq(documentFolders.id, id)).run();
+  rev(); return { ok: true };
+}
+export async function moveDocumentAction(id: string, folderId: string | null): Promise<ActionResult> {
+  db.update(documents).set({ folderId, updatedAt: new Date().toISOString() }).where(eq(documents.id, id)).run();
   rev(); return { ok: true };
 }
 

@@ -43,6 +43,13 @@
       "when": 1796493719133,
       "tag": "0005_sad_kulan_gath",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796495273606,
+      "tag": "0006_regular_vermin",
+      "breakpoints": true
     }
   ]
 }

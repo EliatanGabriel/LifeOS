@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { documents, documentFiles, storedFiles } from "@/db/schema";
+import { documents, documentFiles, storedFiles, documentFolders } from "@/db/schema";
 import { getTagsForEntity, type TagView } from "@/features/tags/queries";
 
 export type DocumentView = typeof documents.$inferSelect & { tags: TagView[] };
@@ -15,8 +15,10 @@ export type AttachedFile = {
   createdAt: string;
 };
 
-export async function getDocuments(opts: { query?: string; category?: string; tag?: string; favorite?: boolean } = {}): Promise<DocumentView[]> {
+export async function getDocuments(opts: { query?: string; category?: string; tag?: string; favorite?: boolean; folderId?: string | null } = {}): Promise<DocumentView[]> {
   let rows = db.select().from(documents).orderBy(desc(documents.updatedAt)).all();
+  if (opts.folderId === null) rows = rows.filter((d) => !d.folderId);
+  else if (opts.folderId !== undefined) rows = rows.filter((d) => d.folderId === opts.folderId);
   if (opts.query) { const q = opts.query.toLowerCase(); rows = rows.filter((d) => `${d.title} ${d.description ?? ""} ${d.category ?? ""}`.toLowerCase().includes(q)); }
   if (opts.category) rows = rows.filter((d) => (d.category ?? "").toLowerCase() === opts.category!.toLowerCase());
   if (opts.favorite) rows = rows.filter((d) => d.isFavorite);
@@ -33,6 +35,10 @@ export async function getDocument(id: string): Promise<DocumentView | null> {
   const d = db.select().from(documents).where(eq(documents.id, id)).get();
   if (!d) return null;
   return { ...d, tags: await getTagsForEntity("document", id) };
+}
+
+export async function getDocumentFolders() {
+  return db.select().from(documentFolders).orderBy(documentFolders.name).all();
 }
 
 export async function getDocumentCategories(): Promise<string[]> {
