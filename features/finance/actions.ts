@@ -19,7 +19,9 @@ export async function createAccountAction(fd: FormData): Promise<ActionResult> {
   rev(); return {ok:true};
 }
 export async function updateAccountAction(fd: FormData): Promise<ActionResult> {
-  const id=String(fd.get("id")??""); const p = accountSchema.safeParse(Object.fromEntries(fd)); if(!id||!p.success) return {ok:false,error:p.error.issues[0]?.message ?? "Dados inválidos."};
+  const id=String(fd.get("id")??""); const p = accountSchema.safeParse(Object.fromEntries(fd));
+  if(!p.success) return {ok:false,error:p.error.issues[0]?.message ?? "Dados inválidos."};
+  if(!id) return {ok:false,error:"Dados inválidos."};
   db.update(financeAccounts).set({ name:p.data.name, institution:p.data.institution||null, type:p.data.type, initialBalanceCents:toCents(p.data.initialBalance), openedAt:p.data.openedAt||null, color:p.data.color, icon:p.data.icon, notes:p.data.notes||null, updatedAt:new Date().toISOString() }).where(eq(financeAccounts.id,id)).run();
   rev(); return {ok:true};
 }
