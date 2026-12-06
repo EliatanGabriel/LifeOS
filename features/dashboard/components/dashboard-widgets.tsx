@@ -259,7 +259,7 @@ function WidgetBody({ id, data }: { id: string; data: DashboardData }) {
     case "insights":
       return (
         <>
-          <CardHeader className="flex-row items-start justify-between space-y-0"><div className="space-y-1"><CardTitle className="text-base">Insights</CardTitle><CardDescription>Baseados nos seus dados.</CardDescription></div><Link href="/insights" className="text-sm text-muted-foreground hover:text-foreground">Ver <ArrowRight className="size-3.5 inline" /></Link></CardHeader>
+          <CardHeader className="flex-row items-start justify-between space-y-0"><div className="space-y-1"><CardTitle className="text-base">Insights</CardTitle><CardDescription>Baseados nos seus dados.</CardDescription></div></CardHeader>
           <CardContent className="space-y-2">{data.insights.length === 0 ? <p className="text-sm text-muted-foreground">Sem insights no momento. Continue registrando seus dados.</p> : data.insights.slice(0, 3).map((i) => (<div key={i.id} className="rounded-lg border px-3 py-2 text-sm"><div className="flex items-center gap-1.5"><Sparkles className="size-3.5 shrink-0 text-primary" /><span className="font-medium truncate">{i.title}</span></div><p className="mt-1 text-xs text-muted-foreground line-clamp-2">{i.description}</p></div>))}</CardContent>
         </>
       );

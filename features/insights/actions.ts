@@ -16,7 +16,6 @@ export async function setInsightStateAction(id: string, status: "dismissed" | "r
     db.insert(insightStates).values({ id, status, updatedAt: now })
       .onConflictDoUpdate({ target: insightStates.id, set: { status, updatedAt: now } }).run();
   }
-  revalidatePath("/insights");
   revalidatePath("/dashboard");
   return { ok: true };
 }
