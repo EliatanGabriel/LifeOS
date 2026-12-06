@@ -26,6 +26,9 @@ import {
   BarChart3,
   BookOpen,
   Sun,
+  Timer,
+  Clock,
+  TrendingUp,
   type LucideIcon,
 } from "lucide-react";
 
@@ -69,6 +72,9 @@ export const navSections: NavSection[] = [
       { label: "Hábitos", href: "/habits", icon: Repeat },
       { label: "Rotinas", href: "/routines", icon: ListChecks },
       { label: "Revisão semanal", href: "/reviews", icon: BookOpen },
+      { label: "Modo Foco", href: "/focus", icon: Timer },
+      { label: "Linha do tempo", href: "/timeline", icon: Clock },
+      { label: "Evolução pessoal", href: "/growth", icon: TrendingUp },
     ],
   },
   {

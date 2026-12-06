@@ -12,3 +12,4 @@ export * from "./planning";
 export * from "./finance";
 export * from "./knowledge";
 export * from "./phase6";
+export * from "./focus";
