@@ -41,8 +41,9 @@ export function addMonths(dateStr: string, months: number) {
   return d.toISOString().slice(0, 10);
 }
 
-export function nextRecurrenceDate(dateStr: string, recurrence: "daily" | "weekly" | "monthly") {
+export function nextRecurrenceDate(dateStr: string, recurrence: "daily" | "weekly" | "monthly" | "custom", intervalDays = 7) {
   if (recurrence === "daily") return addDays(dateStr, 1);
   if (recurrence === "weekly") return addDays(dateStr, 7);
+  if (recurrence === "custom") return addDays(dateStr, Math.max(1, Math.round(intervalDays) || 1));
   return addMonths(dateStr, 1);
 }

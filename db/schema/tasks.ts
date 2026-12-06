@@ -30,9 +30,13 @@ export const tasks = sqliteTable("tasks", {
   }),
   projectId: text("project_id"),
   goalId: text("goal_id"),
-  recurrence: text("recurrence", { enum: ["none", "daily", "weekly", "monthly"] })
+  recurrence: text("recurrence", { enum: ["none", "daily", "weekly", "monthly", "custom"] })
     .notNull()
     .default("none"),
+  // recorrência personalizada: repetir a cada N dias (usado quando recurrence='custom')
+  recurrenceIntervalDays: integer("recurrence_interval_days"),
+  // estimativa de duração em minutos
+  estimateMinutes: integer("estimate_minutes"),
   reminderAt: text("reminder_at"),
   completedAt: text("completed_at"),
   createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),

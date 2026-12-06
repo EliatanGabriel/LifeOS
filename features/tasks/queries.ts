@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { tasks, taskSubitems, taskCategories, projects, goals, areas } from "@/db/schema";
+import { tasks, taskSubitems, taskCategories, projects, goals, areas, timeEntries, activityLog } from "@/db/schema";
 import { todayISO } from "@/lib/utils";
 
 export type TaskRow = typeof tasks.$inferSelect & {
@@ -105,4 +105,28 @@ export async function getGoalsLite() {
 }
 export async function getAreasLite() {
   return db.select({ id: areas.id, name: areas.name }).from(areas).orderBy(asc(areas.name)).all();
+}
+
+
+export async function getTaskById(id: string): Promise<TaskRow | null> {
+  const rows = await getTasksWithMeta();
+  return rows.find((t) => t.id === id) ?? null;
+}
+
+/** histórico de alterações da tarefa (activity_log) */
+export async function getTaskHistory(taskId: string) {
+  return db.select().from(activityLog)
+    .where(and(eq(activityLog.entityType, "task"), eq(activityLog.entityId, taskId)))
+    .orderBy(desc(activityLog.createdAt)).all();
+}
+
+/** registros de tempo da tarefa (time_entries — não duplica; lê o módulo de Foco) */
+export async function getTaskTimeEntries(taskId: string) {
+  return db.select().from(timeEntries).where(eq(timeEntries.taskId, taskId)).orderBy(desc(timeEntries.createdAt)).all();
+}
+
+/** tempo total registrado (segundos) para a tarefa */
+export async function getTaskTimeSpentSec(taskId: string): Promise<number> {
+  const rows = db.select({ durationSec: timeEntries.durationSec }).from(timeEntries).where(eq(timeEntries.taskId, taskId)).all();
+  return rows.reduce((a, r) => a + (r.durationSec || 0), 0);
 }
