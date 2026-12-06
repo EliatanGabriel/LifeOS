@@ -4,11 +4,12 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { projects } from "@/db/schema";
 import { uid } from "@/lib/utils";
+import { recordWheelScoreChanges } from "@/features/wheel/actions";
 import { emitEvent } from "@/features/automations/engine";
 import { projectSchema } from "./schemas";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
-function revalidate(){ revalidatePath("/projects"); revalidatePath("/tasks"); revalidatePath("/dashboard"); revalidatePath("/calendar"); }
+function revalidate(){ revalidatePath("/projects"); revalidatePath("/tasks"); revalidatePath("/dashboard"); revalidatePath("/calendar"); revalidatePath("/wheel"); void recordWheelScoreChanges(); }
 
 function parse(fd: FormData){
   return projectSchema.safeParse({

@@ -8,6 +8,8 @@ import { getWheelSmartView } from "@/features/wheel/queries";
 import { db } from "@/db";
 import { wheelScores } from "@/db/schema";
 
+export const dynamic = "force-dynamic";
+
 export default async function WheelPage() {
   await ensureDefaultAreasAction();
   const [areas, assessments] = await Promise.all([getAreas(), getWheelAssessments()]);
@@ -19,7 +21,7 @@ export default async function WheelPage() {
     <div className="space-y-6">
       <PageHeader title="Roda da Vida" description="Avalie os pilares da sua vida e acompanhe sua evolução." />
       <WheelSmartPanel views={smart} history={wheelHistoryEntries} />
-      <WheelClient areas={areas} assessments={assessments} scores={scores} />
+      <WheelClient areas={areas} assessments={assessments} scores={scores} smart={smart.map((v) => ({ areaId: v.areaId, areaName: v.areaName, score100: v.score100, color: v.color }))} />
     </div>
   );
 }

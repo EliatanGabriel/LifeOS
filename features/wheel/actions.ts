@@ -51,3 +51,20 @@ export async function recordWheelScoreSnapshotAction(areaId: string, kind: "auto
   }).run();
   rev(); return { ok: true };
 }
+
+/** histórico AUTOMÁTICO seguro: recalcula; grava só se mudou; não chamado no render; sem duplicar; só modo automático. */
+export async function recordWheelScoreChanges(areaId?: string): Promise<ActionResult> {
+  try {
+    const view = await getWheelSmartView(); const list = areaId ? view.filter((x) => x.areaId === areaId) : view;
+    const now = new Date().toISOString();
+    for (const v of list) {
+      if (v.mode !== "auto") continue; // manual não é tocado
+      if (v.previousScore !== null && v.score100 === v.previousScore) continue; // sem mudança -> não duplica
+      db.insert(wheelScoreHistory).values({
+        id: uid(), areaId: v.areaId, areaName: v.areaName, score: v.score100, previousScore: v.previousScore,
+        delta: v.previousScore !== null ? v.score100 - v.previousScore : null, kind: "auto", mode: v.mode, reason: v.reason, source: v.source, createdAt: now,
+      }).run();
+    }
+    rev(); return { ok: true };
+  } catch { return { ok: false, error: "Falha ao registrar histórico." }; }
+}

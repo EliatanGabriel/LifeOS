@@ -28,7 +28,7 @@ function Radar({ scores }: { scores: {label:string; value:number; color:string}[
   );
 }
 
-export function WheelClient({ areas, assessments, scores }: { areas: Area[]; assessments: Assessment[]; scores: Score[] }) {
+export function WheelClient({ areas, assessments, scores, smart = [] }: { areas: Area[]; assessments: Assessment[]; scores: Score[]; smart?: Array<{ areaId: string; areaName: string; score100: number; color?: string }> }) {
   const [values, setValues] = useState<Record<string, number>>(() => Object.fromEntries(areas.map(a=>[a.id,5])));
   const [date, setDate] = useState(todayISO());
   const [notes, setNotes] = useState("");
@@ -52,8 +52,13 @@ export function WheelClient({ areas, assessments, scores }: { areas: Area[]; ass
     startTransition(async()=>{ const r = await saveWheelAssessmentAction(fd); if(!r.ok){setError(r.error); return;} setNotes(""); });
   }
 
-  const radarData = (selectedScores.length ? selectedScores : areas.map(a=>({areaName:a.name, score:values[a.id]??5, areaId:a.id, assessmentId:"", id:"" }))).map((s: {areaId:string; areaName:string; score:number})=>{
-    const area = areas.find(a=>a.id===s.areaId); return { label: s.areaName ?? area?.name ?? "Área", value: (Number(s.score)||0) * 10, color: area?.color ?? "#3b82f6" };
+  // radar reflete a Roda inteligente (0-100, manual ou automático); fallback legado 1-10*10
+  const radarData = areas.map((area) => {
+    const smartV = smart.find((x) => x.areaId === area.id);
+    const legacy = selectedScores.find((s) => s.areaId === area.id);
+    const draft = !selectedScores.length ? (values[area.id] ?? 5) * 10 : null;
+    const value = smartV ? smartV.score100 : (legacy ? (Number(legacy.score) || 0) * 10 : (draft ?? 50));
+    return { label: area.name, value, color: area.color ?? "#3b82f6" };
   });
 
   const avg = radarData.length ? Math.round(radarData.reduce((a,b)=>a+b.value,0)/radarData.length) : 0;

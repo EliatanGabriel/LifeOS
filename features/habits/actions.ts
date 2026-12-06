@@ -4,11 +4,12 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { habits, habitLogs } from "@/db/schema";
 import { uid, todayISO } from "@/lib/utils";
+import { recordWheelScoreChanges } from "@/features/wheel/actions";
 import { emitEvent } from "@/features/automations/engine";
 import { habitSchema } from "./schemas";
 
 export type ActionResult = { ok:true }|{ok:false;error:string};
-function revalidate(){ revalidatePath("/habits"); revalidatePath("/dashboard"); revalidatePath("/areas"); revalidatePath("/routines"); revalidatePath("/goals"); }
+function revalidate(){ revalidatePath("/habits"); revalidatePath("/dashboard"); revalidatePath("/areas"); revalidatePath("/routines"); revalidatePath("/goals"); revalidatePath("/wheel"); void recordWheelScoreChanges(); }
 function parse(fd: FormData){
   return habitSchema.safeParse({
     name:String(fd.get("name")??""), description:String(fd.get("description")??""), frequencyType:String(fd.get("frequencyType")??"daily"),

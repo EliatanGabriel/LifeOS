@@ -5,10 +5,11 @@ import { db } from "@/db";
 import { goals, goalMilestones, goalUpdates, tasks, projects } from "@/db/schema";
 import { uid } from "@/lib/utils";
 import { emitEvent } from "@/features/automations/engine";
+import { recordWheelScoreChanges } from "@/features/wheel/actions";
 import { goalSchema, milestoneSchema } from "./schemas";
 
 export type ActionResult = { ok:true }|{ok:false;error:string};
-function revalidate(id?:string){ revalidatePath("/goals"); revalidatePath("/dashboard"); revalidatePath("/areas"); revalidatePath("/projects"); revalidatePath("/tasks"); if(id) revalidatePath(`/goals/${id}`); }
+function revalidate(id?:string){ revalidatePath("/goals"); revalidatePath("/dashboard"); revalidatePath("/areas"); revalidatePath("/projects"); revalidatePath("/tasks"); revalidatePath("/wheel"); if(id) revalidatePath(`/goals/${id}`); void recordWheelScoreChanges(); }
 
 function calcProgress(metricType:string,start:number,target:number,current:number,status:string){
   if (status === "done") return 100;

@@ -97,9 +97,10 @@ export async function getWheelSmartView(): Promise<WheelAreaView[]> {
   for (const area of areas) {
     const st = settings.find((s) => s.areaId === area.id) ?? null;
     const setting: WheelAreaSetting | null = st ? { areaId: st.areaId, mode: st.mode, dimension: st.dimension, manualScore100: st.manualScore100, weights: parseWeights(st.weights) } : null;
-    const mode: WheelMode = setting?.mode ?? "manual";
     const dimension = (setting?.dimension as AutoDimension | null) ?? detectDimension(area.name);
     const autoCapable = !!dimension;
+    // padrão: dimensões com integração lógica em AUTO; subjetivas/sem dados em manual. Respeita wheel_area_settings existente (não sobrescreve).
+    const mode: WheelMode = setting?.mode ?? (autoCapable ? "auto" : "manual");
     const weights = { ...(dimension ? DEFAULT_WEIGHTS[dimension] : {}), ...(setting?.weights ?? {}) } as WheelWeights;
 
     const latestLegacy10 = latestWheel?.scores.find((sc) => sc.areaId === area.id)?.score ?? null;
@@ -114,14 +115,17 @@ export async function getWheelSmartView(): Promise<WheelAreaView[]> {
 
     let score100: number;
     if (mode === "auto" && dimension && auto?.hasData) {
-      score100 = smoothScore(auto.score, previousScore ?? manual ?? null); // suavização; não sobrescreve manual
+      // modo automático: pontuação calculada com dados reais + suavização; NÃO sobrescreve avaliações manuais (salvas separadas); fallback honesto sem dado
+      score100 = smoothScore(auto.score, previousScore ?? manual ?? null);
+    } else if (mode === "auto" && dimension) {
+      score100 = clamp100(manual ?? previousScore ?? 0); // sem dado real suficiente -> não inventa
     } else {
-      score100 = clamp100(manual ?? auto?.score ?? previousScore ?? 0); // sem dado auto real -> não inventa; usa manual/último
+      score100 = clamp100(manual ?? previousScore ?? 0); // MODO MANUAL: preservado; auto NÃO sobrescreve nem entra
     }
     const delta = previousScore !== null ? score100 - previousScore : null;
     const trend = delta === null || delta === 0 ? "flat" : delta > 0 ? "up" : "down";
 
-    const reason = mode === "auto" && auto?.hasData ? (auto.reasons[0] ?? "calculado com dados reais") : (manual !== null ? "avaliação manual" : "sem dados suficientes");
+    const reason = mode === "auto" && auto?.hasData ? (auto.reasons[0] ?? "calculado com dados reais") : (mode === "auto" ? "sem dados suficientes" : (manual !== null ? "avaliação manual" : "sem dados suficientes"));
 
     out.push({
       areaId: area.id, areaName: area.name, color: area.color, mode, dimension, autoCapable,

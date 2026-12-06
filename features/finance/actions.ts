@@ -6,12 +6,14 @@ import { financeAccounts, financeCategories, financeTransactions, financePayable
 import { uid, todayISO } from "@/lib/utils";
 import { scanScheduledEvents } from "@/features/automations/scheduler";
 import { recordActivity } from "@/lib/activity";
+import { recordWheelScoreChanges } from "@/features/wheel/actions";
 import { toCents, invoiceMonthForPurchase, addMonthsKey } from "./utils";
 import { accountSchema, categorySchema, txSchema, transferSchema, payableSchema, receivableSchema, cardSchema, purchaseSchema, budgetSchema, investmentSchema, moveSchema, assetSchema, liabilitySchema } from "./schemas";
 
 export type ActionResult = { ok:true }|{ok:false;error:string};
 function rev(){ 
-  for (const p of ["/finance","/finance/transactions","/finance/accounts","/finance/cards","/finance/budgets","/finance/investments","/finance/reports","/finance/payables","/dashboard","/goals","/calendar"]) revalidatePath(p);
+  for (const p of ["/finance","/finance/transactions","/finance/accounts","/finance/cards","/finance/budgets","/finance/investments","/finance/reports","/finance/payables","/dashboard","/goals","/calendar","/wheel"]) revalidatePath(p);
+  void recordWheelScoreChanges();
 }
 
 export async function createAccountAction(fd: FormData): Promise<ActionResult> {

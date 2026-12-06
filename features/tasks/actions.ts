@@ -8,6 +8,7 @@ import { nextRecurrenceDate, uid } from "@/lib/utils";
 import { subitemSchema, taskSchema } from "./schemas";
 import { emitEvent } from "@/features/automations/engine";
 import { recordActivity } from "@/lib/activity";
+import { recordWheelScoreChanges } from "@/features/wheel/actions";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -17,6 +18,8 @@ function revalidate() {
   revalidatePath("/calendar");
   revalidatePath("/projects");
   revalidatePath("/inbox");
+  revalidatePath("/wheel");
+  void recordWheelScoreChanges();
 }
 
 function parseTask(formData: FormData) {
