@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight, CheckSquare, Clock, FolderKanban, TrendingUp, Repeat, CalendarDays, Wallet, PiggyBank,
-  History, Layers, Radar, NotebookPen, Inbox, Bell, Sparkles, ListChecks, BookOpen, Award, BookHeart,
-  Settings2, Plus, ChevronUp, ChevronDown, EyeOff, Eye, Trash2, RotateCcw, Save, Loader2, X,
+  NotebookPen, Inbox, Bell, Sparkles, BookOpen, Award,
+  Settings2, Plus, ChevronUp, ChevronDown, EyeOff, Eye, Trash2, RotateCcw, Save, Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar } from "recharts";
+import { ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar } from "recharts";
 import { TaskListCompact } from "@/features/tasks/components/task-list";
 import { KnowledgeWidgets } from "@/features/dashboard/components/knowledge-widgets";
 import { useMoney } from "@/features/settings/preferences-provider";

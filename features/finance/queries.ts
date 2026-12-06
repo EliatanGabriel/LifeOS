@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { financeAccounts, financeCategories, financeTransactions, financePayables, financeReceivables, financeCreditCards, financeCardPurchases, financeCardCharges, financeBudgets, financeInvestments, financeAssets, financeLiabilities, financeGoalLinks, financeGoalContributions, goals } from "@/db/schema";
 import { todayISO } from "@/lib/utils";

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { HardDrive, Download, Upload, FileJson, FileSpreadsheet, Loader2, ShieldCheck, RotateCcw, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { HardDrive, FileJson, FileSpreadsheet, Loader2, ShieldCheck, RotateCcw, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";

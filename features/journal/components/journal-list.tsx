@@ -17,7 +17,7 @@ function strip(s: string | null) { return (s ?? "").replace(/<[^>]*>/g, " ").rep
 export function JournalList({ entries, query }: { entries: JournalView[]; query: string | null }) {
   const router = useRouter();
   const [q, setQ] = useState(query ?? "");
-  const [pending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
   const [favOnly, setFavOnly] = useState(false);
   const visible = favOnly ? entries.filter((e) => e.isFavorite) : entries;
 

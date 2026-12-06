@@ -3,7 +3,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getFinanceAccounts, getFinanceCategories, getTransactions } from "@/features/finance/queries";
 import { createTransactionAction, createTransferAction, deleteTransactionAction, createFinanceCategoryAction, deleteFinanceCategoryAction } from "@/features/finance/actions";
 import { formatCurrencyBRL } from "@/lib/utils";

@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { knowledgePages, knowledgeCaptures, notes, documents, tasks } from "@/db/schema";
-import { uid, todayISO } from "@/lib/utils";
+import { uid } from "@/lib/utils";
 import { z } from "zod";
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };

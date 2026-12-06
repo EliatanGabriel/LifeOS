@@ -1,7 +1,5 @@
-import Link from "next/link";
 import { BookHeart, Plus } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
-import { buttonVariants } from "@/components/ui/button";
 import { getJournalEntries, getJournalCalendar } from "@/features/journal/queries";
 import { JournalList } from "@/features/journal/components/journal-list";
 import { JournalCalendar } from "@/features/journal/components/journal-calendar";

@@ -7,7 +7,7 @@ import { getFinanceSummary, getTransactions, getPayables, getReceivables, getCar
 import { formatCurrencyBRL, todayISO } from "@/lib/utils";
 
 export default async function FinancePage() {
-  const [summary, txRows, payables, receivables, cards, charges] = await Promise.all([getFinanceSummary(), getTransactions(8), getPayables(), getReceivables(), getCards(), getCardCharges()]);
+  const [summary, txRows, payables, , cards, charges] = await Promise.all([getFinanceSummary(), getTransactions(8), getPayables(), getReceivables(), getCards(), getCardCharges()]);
   const monthLabel = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(new Date(summary.month+"-01T00:00:00"));
   const cardOpen = charges.filter(c=>c.status!=="paid").reduce((a,b)=>a+(b.amountCents-b.paidCents),0);
   const upcomingPayables = payables.filter(p=> (p.p.status==="pending"||p.p.status==="partial") && p.p.dueDate >= todayISO()).slice(0,5);

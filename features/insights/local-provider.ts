@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { tasks, projects, habits, habitLogs, goals, financeTransactions, financeBudgets, financeCategories, knowledgePages } from "@/db/schema";
 import { todayISO } from "@/lib/utils";

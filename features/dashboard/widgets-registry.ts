@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  LayoutDashboard, CheckSquare, Clock, AlertCircle, FolderKanban, Target, TrendingUp, Repeat,
+  LayoutDashboard, CheckSquare, Clock, FolderKanban, Target, TrendingUp, Repeat,
   CalendarDays, Wallet, PiggyBank, LineChart, History, ListChecks, Layers, Radar, Brain, NotebookPen,
   Inbox, Bell, Sparkles, Link2, BookHeart, BookOpen, Award,
 } from "lucide-react";
