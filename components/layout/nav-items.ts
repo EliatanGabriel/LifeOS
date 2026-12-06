@@ -35,33 +35,70 @@ export type NavItem = {
   hint?: string;
 };
 
-export const navItems: NavItem[] = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Notificações", href: "/notifications", icon: Bell },
-  { label: "Lembretes", href: "/reminders", icon: BellRing },
-  { label: "Inbox", href: "/inbox", icon: Inbox },
-  { label: "Tarefas", href: "/tasks", icon: CheckSquare },
-  { label: "Calendário", href: "/calendar", icon: CalendarDays },
-  { label: "Projetos", href: "/projects", icon: FolderKanban },
-  { label: "Metas", href: "/goals", icon: Target },
-  { label: "Hábitos", href: "/habits", icon: Repeat },
-  { label: "Rotinas", href: "/routines", icon: ListChecks },
-  { label: "Finanças", href: "/finance", icon: Wallet },
-  { label: "Notas", href: "/notes", icon: NotebookPen },
-  { label: "Base de Conhecimento", href: "/knowledge", icon: Brain },
-  { label: "Inbox de conhecimento", href: "/knowledge-inbox", icon: InboxIcon },
-  { label: "Diário", href: "/journal", icon: BookHeart },
-  { label: "Documentos", href: "/documents", icon: FileText },
-  { label: "Links", href: "/links", icon: Link2 },
-  { label: "Busca", href: "/search", icon: Search },
-  { label: "Áreas da vida", href: "/areas", icon: Layers },
-  { label: "Planejamento", href: "/planning", icon: CalendarRange },
-  { label: "Roda da Vida", href: "/wheel", icon: Radar },
-  { label: "Categorias", href: "/categories", icon: Tags },
-  { label: "Estatísticas", href: "/reports", icon: BarChart3 },
-  { label: "Automações", href: "/automations", icon: Zap },
-  { label: "Revisão semanal", href: "/reviews", icon: BookOpen },
+export type NavSection = {
+  title: string;
+  items: NavItem[];
+};
+
+export const navSections: NavSection[] = [
+  {
+    title: "Visão geral",
+    items: [
+      { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+      { label: "Áreas da vida", href: "/areas", icon: Layers },
+      { label: "Roda da Vida", href: "/wheel", icon: Radar },
+      { label: "Estatísticas", href: "/reports", icon: BarChart3 },
+    ],
+  },
+  {
+    title: "Execução",
+    items: [
+      { label: "Inbox", href: "/inbox", icon: Inbox },
+      { label: "Tarefas", href: "/tasks", icon: CheckSquare },
+      { label: "Calendário", href: "/calendar", icon: CalendarDays },
+      { label: "Planejamento", href: "/planning", icon: CalendarRange },
+      { label: "Projetos", href: "/projects", icon: FolderKanban },
+    ],
+  },
+  {
+    title: "Metas e rotinas",
+    items: [
+      { label: "Metas", href: "/goals", icon: Target },
+      { label: "Hábitos", href: "/habits", icon: Repeat },
+      { label: "Rotinas", href: "/routines", icon: ListChecks },
+      { label: "Revisão semanal", href: "/reviews", icon: BookOpen },
+    ],
+  },
+  {
+    title: "Finanças",
+    items: [
+      { label: "Finanças", href: "/finance", icon: Wallet },
+    ],
+  },
+  {
+    title: "Conhecimento",
+    items: [
+      { label: "Busca", href: "/search", icon: Search },
+      { label: "Notas", href: "/notes", icon: NotebookPen },
+      { label: "Diário", href: "/journal", icon: BookHeart },
+      { label: "Base de Conhecimento", href: "/knowledge", icon: Brain },
+      { label: "Inbox de conhecimento", href: "/knowledge-inbox", icon: InboxIcon },
+      { label: "Documentos", href: "/documents", icon: FileText },
+      { label: "Links", href: "/links", icon: Link2 },
+      { label: "Categorias", href: "/categories", icon: Tags },
+    ],
+  },
+  {
+    title: "Notificações e automação",
+    items: [
+      { label: "Notificações", href: "/notifications", icon: Bell },
+      { label: "Lembretes", href: "/reminders", icon: BellRing },
+      { label: "Automações", href: "/automations", icon: Zap },
+    ],
+  },
 ];
+
+export const navItems: NavItem[] = navSections.flatMap((section) => section.items);
 
 export const bottomNavItems: NavItem[] = [
   { label: "Configurações", href: "/settings", icon: Settings },
