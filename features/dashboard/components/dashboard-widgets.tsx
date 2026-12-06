@@ -16,6 +16,7 @@ import { TaskListCompact } from "@/features/tasks/components/task-list";
 import { KnowledgeWidgets } from "@/features/dashboard/components/knowledge-widgets";
 import { useMoney } from "@/features/settings/preferences-provider";
 import { formatDateBR } from "@/lib/utils";
+import { goalPriorityRank, goalRemaining, isGoalOverdue } from "@/features/goals/utils";
 import { WIDGET_REGISTRY, SIZE_LABEL, DEFAULT_LAYOUT, type WidgetInstance, type WidgetSize } from "../widgets-registry";
 import { saveDashboardLayoutAction, resetDashboardLayoutAction } from "../actions";
 import type { DashboardData } from "../queries";
@@ -192,7 +193,7 @@ function WidgetBody({ id, data }: { id: string; data: DashboardData }) {
       return (
         <>
           <CardHeader className="flex-row items-start justify-between space-y-0"><div className="space-y-1"><CardTitle className="text-base">Metas em andamento</CardTitle><CardDescription>Progresso médio: {goalsAvg}%</CardDescription></div><Link href="/goals" className="text-sm text-muted-foreground hover:text-foreground">Ver</Link></CardHeader>
-          <CardContent className="space-y-3">{activeGoals.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma meta ativa.</p> : activeGoals.slice(0, 5).map(({ goal: g }) => (<div key={g.id} className="space-y-1"><div className="flex items-center justify-between gap-2 text-sm"><span className="truncate">{g.title}</span><span className="text-xs text-muted-foreground">{g.progressPercent}%</span></div><MiniBar pct={g.progressPercent} /></div>))}</CardContent>
+          <CardContent className="space-y-3">{activeGoals.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma meta ativa.</p> : [...activeGoals].sort((a, b) => goalPriorityRank(a.goal.priority) - goalPriorityRank(b.goal.priority) || a.goal.progressPercent - b.goal.progressPercent).slice(0, 5).map(({ goal: g }) => (<div key={g.id} className="space-y-1"><div className="flex items-center justify-between gap-2 text-sm"><span className="truncate">{g.title}</span><span className="shrink-0 text-xs tabular-nums text-muted-foreground">{g.progressPercent}%</span></div><MiniBar pct={g.progressPercent} />{isGoalOverdue(g) ? <p className="text-[11px] text-rose-600">Atrasada</p> : <p className="text-[11px] text-muted-foreground">{goalRemaining(g).label}</p>}</div>))}</CardContent>
         </>
       );
     case "habits-today":

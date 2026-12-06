@@ -12,8 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { createGoalAction, updateGoalAction, deleteGoalAction } from "../actions";
 import { cn, formatDateBR } from "@/lib/utils";
+import { goalRemaining, isGoalOverdue } from "../utils";
 
-type GoalRow = { goal: { id:string; title:string; description:string|null; motivation:string|null; horizon:"short"|"medium"|"long"; status:"active"|"paused"|"done"|"archived"; priority:"low"|"medium"|"high"|"urgent"; targetDate:string|null; metricType:"boolean"|"numeric"; unit:string|null; startValue:number; targetValue:number; currentValue:number; progressPercent:number; areaId:string|null; startDate:string|null }; areaName:string|null; areaColor:string|null };
+type GoalRow = { goal: { id:string; title:string; description:string|null; motivation:string|null; horizon:"short"|"medium"|"long"; status:"active"|"paused"|"done"|"archived"; priority:"low"|"medium"|"high"|"urgent"; targetDate:string|null; metricType:"boolean"|"numeric"; unit:string|null; startValue:number; targetValue:number; currentValue:number; progressPercent:number; areaId:string|null; startDate:string|null }; areaName:string|null; areaColor:string|null; milestonesTotal?: number; milestonesDone?: number; projectsCount?: number; tasksCount?: number; tasksDoneCount?: number; lastUpdateAt?: string | null };
 type Area = { id:string; name:string };
 const horizonLabel = { short:"Curto prazo", medium:"Médio prazo", long:"Longo prazo" } as const;
 const statusLabel = { active:"Ativa", paused:"Pausada", done:"Concluída", archived:"Arquivada" } as const;
@@ -29,7 +30,7 @@ export function GoalsClient({ goals, areas }: { goals: GoalRow[]; areas: Area[] 
       </div>
       {visible.length === 0 ? <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">Nenhuma meta aqui. Crie uma meta para transformar objetivos em plano.</div> : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visible.map(({goal:g, areaName, areaColor}) => (
+          {visible.map(({goal:g, areaName, areaColor, milestonesTotal, milestonesDone, projectsCount, tasksCount, tasksDoneCount}) => (
             <Card key={g.id}>
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between gap-2">
@@ -42,9 +43,18 @@ export function GoalsClient({ goals, areas }: { goals: GoalRow[]; areas: Area[] 
                 <div className="flex flex-wrap gap-1.5"><Badge variant="secondary" className="text-[10px]">{horizonLabel[g.horizon as keyof typeof horizonLabel]}</Badge><Badge variant="outline" className="text-[10px]">{statusLabel[g.status as keyof typeof statusLabel]}</Badge>{areaName && <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground"><span className="size-2 rounded-full" style={{backgroundColor:areaColor??"#64748b"}} />{areaName}</span>}</div>
               </CardHeader>
               <CardContent className="space-y-3">
-                <div><div className="mb-1 flex justify-between text-xs text-muted-foreground"><span>Progresso</span><span>{g.progressPercent}%</span></div><div className="h-2 rounded-full bg-muted"><div className="h-2 rounded-full bg-primary" style={{width:`${g.progressPercent}%`}} /></div>
-                {g.metricType==="numeric" && <p className="mt-1 text-[11px] text-muted-foreground">{g.currentValue} / {g.targetValue} {g.unit ?? ""}</p>}</div>
-                <div className="flex items-center justify-between text-xs text-muted-foreground"><span>{g.targetDate ? `Prazo ${formatDateBR(g.targetDate)}` : "Sem prazo"}</span><Link href={`/goals/${g.id}`} className="inline-flex items-center gap-1 text-primary hover:underline">Abrir <ChevronRight className="size-3.5" /></Link></div>
+                <div><div className="mb-1 flex justify-between text-xs text-muted-foreground"><span>Progresso</span><span className="tabular-nums">{g.progressPercent}%</span></div><div className="h-2 rounded-full bg-muted" role="progressbar" aria-valuenow={g.progressPercent} aria-valuemin={0} aria-valuemax={100}><div className="h-2 rounded-full bg-primary" style={{width:`${Math.max(0,Math.min(100,g.progressPercent))}%`}} /></div>
+                {g.metricType==="numeric" && <p className="mt-1 text-[11px] text-muted-foreground">{g.currentValue} / {g.targetValue} {g.unit ?? ""}</p>}<p className="mt-1 text-[11px] font-medium text-muted-foreground">{goalRemaining(g).label}</p></div>
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <span>{g.startDate ? `Início ${formatDateBR(g.startDate)}` : "Sem início"}</span><span>·</span><span>{g.targetDate ? `Prazo ${formatDateBR(g.targetDate)}` : "Sem prazo"}</span>
+                  {isGoalOverdue(g) && <span className="rounded bg-rose-500/10 px-1.5 py-0.5 font-medium text-rose-600">Atrasada</span>}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                  {(milestonesTotal ?? 0) > 0 ? <span>Etapas {milestonesDone ?? 0}/{milestonesTotal}</span> : null}
+                  {(tasksCount ?? 0) > 0 ? <span>Tarefas {tasksDoneCount ?? 0}/{tasksCount}</span> : null}
+                  {(projectsCount ?? 0) > 0 ? <span>Projetos {projectsCount}</span> : null}
+                </div>
+                <div className="flex items-center justify-end text-xs text-muted-foreground"><Link href={`/goals/${g.id}`} className="inline-flex items-center gap-1 text-primary hover:underline">Abrir <ChevronRight className="size-3.5" /></Link></div>
               </CardContent>
             </Card>
           ))}

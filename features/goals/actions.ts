@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { goals, goalMilestones, goalUpdates, tasks } from "@/db/schema";
+import { goals, goalMilestones, goalUpdates, tasks, projects } from "@/db/schema";
 import { uid } from "@/lib/utils";
 import { emitEvent } from "@/features/automations/engine";
 import { goalSchema, milestoneSchema } from "./schemas";
@@ -63,6 +63,31 @@ export async function deleteGoalMilestoneAction(id:string): Promise<ActionResult
   db.delete(goalMilestones).where(eq(goalMilestones.id,id)).run();
   if(m) revalidate(m.goalId); return { ok:true };
 }
+export async function setTaskGoalAction(taskId: string, goalId: string | null): Promise<ActionResult> {
+  if (!taskId) return { ok:false, error:"Tarefa inválida." };
+  db.update(tasks).set({ goalId: goalId || null, updatedAt: new Date().toISOString() }).where(eq(tasks.id, taskId)).run();
+  revalidate(); revalidatePath("/my-day"); return { ok:true };
+}
+export async function setProjectGoalAction(projectId: string, goalId: string | null): Promise<ActionResult> {
+  if (!projectId) return { ok:false, error:"Projeto inválido." };
+  db.update(projects).set({ goalId: goalId || null, updatedAt: new Date().toISOString() }).where(eq(projects.id, projectId)).run();
+  revalidate(); return { ok:true };
+}
+export async function createTaskFromGoalAction(goalId: string, title: string): Promise<ActionResult> {
+  const t = title.trim(); if (!goalId || !t) return { ok:false, error:"Informe um título." };
+  const g = db.select().from(goals).where(eq(goals.id, goalId)).get(); if (!g) return { ok:false, error:"Meta não encontrada." };
+  const now = new Date().toISOString();
+  db.insert(tasks).values({ id: uid(), title: t, status: "todo", priority: g.priority, dueDate: null, goalId, createdAt: now, updatedAt: now }).run();
+  revalidate(goalId); revalidatePath("/my-day"); return { ok:true };
+}
+export async function createProjectFromGoalAction(goalId: string, name: string): Promise<ActionResult> {
+  const n = name.trim(); if (!goalId || !n) return { ok:false, error:"Informe um nome." };
+  const g = db.select().from(goals).where(eq(goals.id, goalId)).get(); if (!g) return { ok:false, error:"Meta não encontrada." };
+  const now = new Date().toISOString();
+  db.insert(projects).values({ id: uid(), name: n, status: "active", priority: g.priority, goalId, createdAt: now, updatedAt: now }).run();
+  revalidate(goalId); return { ok:true };
+}
+
 export async function addGoalUpdateAction(formData: FormData): Promise<ActionResult> {
   const goalId = String(formData.get("goalId")??"");
   const note = String(formData.get("note")??"").trim();
