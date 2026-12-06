@@ -92,7 +92,7 @@ export function PlanningClient(props: PlanningClientProps) {
 
         {/* Navegação de período */}
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="icon-sm" render={<Link href={href(period, props.prevKey)} aria-label="Período anterior" />}>
+          <Button variant="outline" size="icon-sm" nativeButton={false} render={<Link href={href(period, props.prevKey)} aria-label="Período anterior" />}>
             <ChevronLeft className="size-4" />
           </Button>
           <div className="min-w-0 flex-1 text-center sm:min-w-44">
@@ -103,13 +103,13 @@ export function PlanningClient(props: PlanningClientProps) {
             </p>
             <p className="text-xs text-muted-foreground">{props.rangeLabel}</p>
           </div>
-          <Button variant="outline" size="icon-sm" render={<Link href={href(period, props.nextKey)} aria-label="Próximo período" />}>
+          <Button variant="outline" size="icon-sm" nativeButton={false} render={<Link href={href(period, props.nextKey)} aria-label="Próximo período" />}>
             <ChevronRight className="size-4" />
           </Button>
-          <Button variant="ghost" size="sm" render={<Link href={href(period)} aria-label="Voltar ao período atual" />}>
+          <Button variant="ghost" size="sm" nativeButton={false} render={<Link href={href(period)} aria-label="Voltar ao período atual" />}>
             <RotateCcw className="size-4" /> Hoje
           </Button>
-          <Button size="sm" render={<Link href={href(period, props.newKey)} />}>
+          <Button size="sm" nativeButton={false} render={<Link href={href(period, props.newKey)} />}>
             <Plus className="size-4" /> Novo
           </Button>
         </div>
