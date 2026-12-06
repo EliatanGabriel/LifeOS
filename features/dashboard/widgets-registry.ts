@@ -14,7 +14,7 @@ export type WidgetSize = "sm" | "md" | "lg" | "full";
 export type WidgetDef = { title: string; description: string; icon: LucideIcon; defaultSize: WidgetSize; area: WidgetArea };
 
 export const WIDGET_REGISTRY: Record<string, WidgetDef> = {
-  overview: { title: "Indicadores principais", description: "Resumo consolidado das áreas principais.", icon: LayoutDashboard, defaultSize: "full", area: "geral" },
+  overview: { title: "Visão geral", description: "Indicadores essenciais da sua situação.", icon: LayoutDashboard, defaultSize: "full", area: "geral" },
   "tasks-completed": { title: "Tarefas concluídas", description: "Concluídas no período.", icon: CheckSquare, defaultSize: "sm", area: "tarefas" },
   "tasks-pending": { title: "Tarefas pendentes", description: "Pendentes e atrasadas.", icon: Clock, defaultSize: "sm", area: "tarefas" },
   "today-tasks": { title: "Tarefas de hoje", description: "Foco no que importa agora.", icon: CheckSquare, defaultSize: "lg", area: "tarefas" },
@@ -43,27 +43,40 @@ export const WIDGET_REGISTRY: Record<string, WidgetDef> = {
   journal: { title: "Diário", description: "Entradas recentes.", icon: BookHeart, defaultSize: "sm", area: "notas" },
 };
 
-export type WidgetInstance = { id: string; hidden?: boolean; size?: WidgetSize };
+export type WidgetInstance = { id: string; hidden?: boolean; size?: WidgetSize; kpis?: string[] };
+
+/** indicadores selecionáveis do bloco "Visão geral" (personalização) */
+export type KpiId = "tasks-done" | "tasks-pending" | "projects-goals" | "net-worth" | "habits";
+export const KPI_REGISTRY: Record<KpiId, { title: string }> = {
+  "tasks-done": { title: "Tarefas concluídas" },
+  "tasks-pending": { title: "Tarefas pendentes e atrasadas" },
+  "projects-goals": { title: "Projetos e metas ativos" },
+  "net-worth": { title: "Patrimônio líquido" },
+  habits: { title: "Hábitos realizados" },
+};
+export const KPI_ORDER: KpiId[] = ["tasks-done", "tasks-pending", "projects-goals", "net-worth", "habits"];
+export const DEFAULT_KPIS: KpiId[] = [...KPI_ORDER];
 
 export const DEFAULT_LAYOUT: WidgetInstance[] = [
-  // 1) indicadores principais (sem repetir nos cards abaixo)
+  // 1) VISÃO GERAL — indicadores essenciais (não repetidos abaixo)
   { id: "overview", size: "full" },
-  // 2) foco do dia + agenda
+  // 2) EXECUÇÃO DIÁRIA — "Meu Dia": tarefas prioritárias, compromissos, hábitos, progresso
   { id: "today-tasks", size: "lg" },
   { id: "upcoming-events", size: "md" },
-  // 3) metas + hábitos
-  { id: "goals-progress", size: "md" },
   { id: "habits-today", size: "md" },
-  // 4) finanças (visão geral + gráfico)
+  // 3) METAS E EVOLUÇÃO FINANCEIRA
+  { id: "goals-progress", size: "md" },
   { id: "finance-evolution", size: "lg" },
-  // 5) insights + atividade
+  // 4) ACOMPANHAMENTO E INSIGHTS
   { id: "insights", size: "md" },
   { id: "recent-activity", size: "md" },
-  // 6) áreas da vida + conhecimento + notas
+  { id: "habits-consistency", size: "sm" },
+  { id: "routines", size: "md" },
   { id: "areas", size: "md" },
-  { id: "notes", size: "md" },
+  { id: "wheel", size: "md" },
+  // 5) CONHECIMENTO E INFORMAÇÕES RECENTES
   { id: "knowledge", size: "lg" },
-  // 7) ações rápidas
+  // ações rápidas
   { id: "quick-links", size: "md" },
 ];
 

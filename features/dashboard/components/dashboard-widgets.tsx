@@ -16,8 +16,8 @@ import { TaskListCompact } from "@/features/tasks/components/task-list";
 import { KnowledgeWidgets } from "@/features/dashboard/components/knowledge-widgets";
 import { useMoney } from "@/features/settings/preferences-provider";
 import { formatDateBR } from "@/lib/utils";
-import { goalPriorityRank, goalRemaining, isGoalOverdue } from "@/features/goals/utils";
-import { WIDGET_REGISTRY, SIZE_LABEL, DEFAULT_LAYOUT, type WidgetInstance, type WidgetSize } from "../widgets-registry";
+import { goalPriorityRank, goalRemaining, isGoalOverdue, isGoalDueSoon, daysUntilDue } from "@/features/goals/utils";
+import { WIDGET_REGISTRY, SIZE_LABEL, DEFAULT_LAYOUT, KPI_REGISTRY, KPI_ORDER, DEFAULT_KPIS, type WidgetInstance, type WidgetSize, type KpiId } from "../widgets-registry";
 import { saveDashboardLayoutAction, resetDashboardLayoutAction } from "../actions";
 import type { DashboardData } from "../queries";
 
@@ -87,6 +87,14 @@ export function DashboardWidgets({ data, initialLayout }: { data: DashboardData;
     setLayout((cur) => { const i = cur.findIndex((w) => w.id === id); if (i < 0) return cur; const j = i + dir; if (j < 0 || j >= cur.length) return cur; const next = [...cur]; [next[i], next[j]] = [next[j], next[i]]; return next; });
   }
   function setSize(id: string, size: WidgetSize) { setLayout((cur) => cur.map((w) => (w.id === id ? { ...w, size } : w))); }
+  function toggleKpi(id: string, kpi: KpiId) {
+    setLayout((cur) => cur.map((w) => {
+      if (w.id !== id) return w;
+      const curKpis = w.kpis ?? DEFAULT_KPIS;
+      const next = curKpis.includes(kpi) ? curKpis.filter((k) => k !== kpi) : [...curKpis, kpi];
+      return { ...w, kpis: next.length ? next : curKpis };
+    }));
+  }
   function toggleHidden(id: string) { setLayout((cur) => cur.map((w) => (w.id === id ? { ...w, hidden: !w.hidden } : w))); }
   function remove(id: string) { setLayout((cur) => cur.filter((w) => w.id !== id)); }
   function add(id: string) { setLayout((cur) => [...cur, { id, size: WIDGET_REGISTRY[id].defaultSize }]); }
@@ -145,7 +153,13 @@ export function DashboardWidgets({ data, initialLayout }: { data: DashboardData;
                     </div>
                   </div>
                 ) : null}
-                {w.id !== "knowledge" || editing ? <WidgetBody id={w.id} data={data} /> : null}
+                {editing && w.id === "overview" ? (
+                  <div className="flex flex-wrap items-center gap-1 border-b bg-muted/20 px-3 py-1.5">
+                    <span className="text-[10px] font-medium text-muted-foreground">Indicadores:</span>
+                    {KPI_ORDER.map((k) => { const on = (w.kpis ?? DEFAULT_KPIS).includes(k); return <button key={k} onClick={() => toggleKpi(w.id, k)} className={`rounded px-1.5 py-0.5 text-[10px] ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`} title={on ? "Ocultar" : "Mostrar"}>{KPI_REGISTRY[k].title}</button>; })}
+                  </div>
+                ) : null}
+                {w.id !== "knowledge" || editing ? <WidgetBody id={w.id} data={data} kpis={w.kpis} /> : null}
               </Card>
               )}
             </div>
@@ -164,7 +178,7 @@ export function DashboardWidgets({ data, initialLayout }: { data: DashboardData;
 
 /* ---------------- renderização de cada widget ---------------- */
 
-function WidgetBody({ id, data }: { id: string; data: DashboardData }) {
+function WidgetBody({ id, data, kpis }: { id: string; data: DashboardData; kpis?: string[] }) {
   const money = useMoney();
   const activeProjects = data.projects.filter((p) => p.status === "active").length;
   const activeGoals = data.goals.filter((g) => g.goal.status === "active");
@@ -172,31 +186,29 @@ function WidgetBody({ id, data }: { id: string; data: DashboardData }) {
   const completion = data.summary.total === 0 ? 0 : Math.round((data.summary.done / data.summary.total) * 100);
 
   switch (id) {
-    case "overview":
+    case "overview": {
+      const kpiSet = new Set<string>(kpis ?? DEFAULT_KPIS);
+      const cells: Array<React.ReactNode> = [];
+      if (kpiSet.has("tasks-done")) cells.push(<Stat key="tasks-done" label="Tarefas concluídas" value={data.summary.done} sub={`${data.completedThisMonth} no mês · ${completion}%`} accent="text-emerald-600 dark:text-emerald-400" />);
+      if (kpiSet.has("tasks-pending")) cells.push(<Stat key="tasks-pending" label="Tarefas pendentes" value={data.summary.pending} sub={data.summary.overdue > 0 ? `${data.summary.overdue} atrasada(s)` : "nenhuma atrasada"} accent={data.summary.overdue > 0 ? "text-amber-600" : ""} />);
+      if (kpiSet.has("projects-goals")) cells.push(<Stat key="projects-goals" label="Projetos e metas ativos" value={`${activeProjects} / ${activeGoals.length}`} sub={`progresso médio ${goalsAvg}%`} accent="text-violet-600 dark:text-violet-400" />);
+      if (kpiSet.has("net-worth")) cells.push(<Stat key="net-worth" label="Patrimônio líquido" value={money(data.finance.netWorth)} sub={`saldo ${money(data.finance.totalBalance)}`} accent={data.finance.netWorth < 0 ? "text-rose-600" : ""} />);
+      if (kpiSet.has("habits")) cells.push(<Stat key="habits" label="Hábitos realizados" value={`${data.habits.doneTodayCount}/${data.habits.todayTotal}`} sub={`${data.habits.rate}% consistência`} />);
       return (
         <>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Indicadores principais</CardTitle>
-            <CardDescription>Resumo do seu dia, produtividade, metas, hábitos e finanças.</CardDescription>
-          </CardHeader>
+          <CardHeader className="pb-3"><CardTitle className="text-base">Visão geral</CardTitle><CardDescription>Indicadores essenciais da sua situação.</CardDescription></CardHeader>
           <CardContent className="px-0 pb-0">
-            <div className="grid grid-cols-2 gap-px overflow-hidden border-t bg-border sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6">
-              <Stat label="Tarefas pendentes" value={data.summary.pending} sub={data.summary.overdue > 0 ? `${data.summary.overdue} atrasada(s)` : "nenhuma atrasada"} />
-              <Stat label="Tarefas concluídas" value={data.summary.done} sub={`${data.completedThisMonth} no mês · ${completion}%`} accent="text-emerald-600 dark:text-emerald-400" />
-              <Stat label="Projetos ativos" value={activeProjects} sub={`${data.projects.length} no total`} accent="text-violet-600 dark:text-violet-400" />
-              <Stat label="Metas em andamento" value={activeGoals.length} sub={`progresso médio ${goalsAvg}%`} />
-              <Stat label="Saldo financeiro" value={money(data.finance.totalBalance)} sub={`${money(data.finance.income)} − ${money(data.finance.expense)} no mês`} accent={data.finance.totalBalance < 0 ? "text-rose-600" : ""} />
-              <Stat label="Progresso dos hábitos" value={`${data.habits.rate}%`} sub={`${data.habits.doneTodayCount}/${data.habits.todayTotal} hoje`} />
-            </div>
+            {cells.length === 0 ? <div className="p-5"><WidgetEmpty icon={<CheckSquare className="size-5" />} title="Nenhum indicador" hint="Escolha indicadores em Personalizar." /></div> : <div className={`grid grid-cols-2 gap-px overflow-hidden border-t bg-border sm:grid-cols-3 ${xlCols(cells.length)}`}>{cells}</div>}
           </CardContent>
         </>
       );
+    }
     case "tasks-completed": return <KpiCard label="Tarefas concluídas" value={data.summary.done} sub={`${completion}% de conclusão geral`} icon={<CheckSquare className="size-4 text-emerald-600 dark:text-emerald-400" />} color="rounded-lg bg-emerald-500/10 p-2" />;
     case "tasks-pending": return <KpiCard label="Tarefas pendentes" value={data.summary.pending} sub={data.summary.overdue > 0 ? `${data.summary.overdue} atrasada(s)` : "Nenhuma atrasada"} icon={<Clock className="size-4 text-amber-600 dark:text-amber-400" />} color="rounded-lg bg-amber-500/10 p-2" />;
     case "today-tasks":
       return (
         <>
-          <CardHeader className="flex-row items-start justify-between space-y-0"><div className="space-y-1"><CardTitle className="text-base">Tarefas de hoje</CardTitle><CardDescription>Foco no que importa agora.</CardDescription></div><Link href="/tasks" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">Ver <ArrowRight className="size-3.5" /></Link></CardHeader>
+          <CardHeader className="flex-row items-start justify-between space-y-0"><div className="space-y-1"><CardTitle className="text-base">Meu Dia</CardTitle><CardDescription>Tarefas prioritárias, compromissos, hábitos e progresso diário.</CardDescription></div><Link href="/my-day" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">Meu Dia <ArrowRight className="size-3.5" /></Link></CardHeader>
           <CardContent>{data.todayTasks.length === 0 ? <WidgetEmpty icon={<CheckSquare className="size-5" />} title="Nada marcado para hoje" hint="Planeje seu dia." href="/tasks" cta="Ver tarefas" /> : <TaskListCompact tasks={data.todayTasks} />}</CardContent>
         </>
       );
@@ -205,15 +217,15 @@ function WidgetBody({ id, data }: { id: string; data: DashboardData }) {
     case "goals-progress":
       return (
         <>
-          <CardHeader className="flex-row items-start justify-between space-y-0"><div className="space-y-1"><CardTitle className="text-base">Metas em andamento</CardTitle><CardDescription>Progresso médio: {goalsAvg}%</CardDescription></div><Link href="/goals" className="text-sm text-muted-foreground hover:text-foreground">Ver</Link></CardHeader>
-          <CardContent className="space-y-3">{activeGoals.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma meta ativa.</p> : [...activeGoals].sort((a, b) => goalPriorityRank(a.goal.priority) - goalPriorityRank(b.goal.priority) || a.goal.progressPercent - b.goal.progressPercent).slice(0, 5).map(({ goal: g }) => (<div key={g.id} className="space-y-1"><div className="flex items-center justify-between gap-2 text-sm"><span className="truncate">{g.title}</span><span className="shrink-0 text-xs tabular-nums text-muted-foreground">{g.progressPercent}%</span></div><MiniBar pct={g.progressPercent} />{isGoalOverdue(g) ? <p className="text-[11px] text-rose-600">Atrasada</p> : <p className="text-[11px] text-muted-foreground">{goalRemaining(g).label}</p>}</div>))}</CardContent>
+          <CardHeader className="flex-row items-start justify-between space-y-0"><div className="space-y-1"><CardTitle className="text-base">Metas prioritárias</CardTitle><CardDescription>Progresso médio: {goalsAvg}%</CardDescription></div><Link href="/goals" className="text-sm text-muted-foreground hover:text-foreground">Ver</Link></CardHeader>
+          <CardContent className="space-y-3">{activeGoals.length === 0 ? <WidgetEmpty icon={<TrendingUp className="size-5" />} title="Nenhuma meta ativa" hint="Crie uma meta para acompanhar seu progresso." href="/goals" cta="Criar meta" /> : [...activeGoals].sort((a, b) => goalPriorityRank(a.goal.priority) - goalPriorityRank(b.goal.priority) || a.goal.progressPercent - b.goal.progressPercent).slice(0, 5).map(({ goal: g }) => (<div key={g.id} className="space-y-1"><div className="flex items-center justify-between gap-2 text-sm"><span className="truncate">{g.title}</span><span className="shrink-0 text-xs tabular-nums text-muted-foreground">{g.progressPercent}%</span></div><MiniBar pct={g.progressPercent} />{isGoalOverdue(g) ? <p className="text-[11px] text-rose-600">Atrasada</p> : isGoalDueSoon(g, 7) ? <p className="text-[11px] text-amber-600">Prazo em {daysUntilDue(g)}d</p> : <p className="text-[11px] text-muted-foreground">{goalRemaining(g).label}</p>}</div>))}</CardContent>
         </>
       );
     case "habits-today":
       return (
         <>
           <CardHeader className="flex-row items-start justify-between space-y-0"><div className="space-y-1"><CardTitle className="text-base">Hábitos de hoje</CardTitle><CardDescription>Consistência diária.</CardDescription></div><Link href="/habits" className="text-sm text-muted-foreground hover:text-foreground">Ver</Link></CardHeader>
-          <CardContent className="space-y-2">{data.habits.todayItems.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum hábito para hoje.</p> : data.habits.todayItems.slice(0, 6).map((i) => (<div key={i.habit.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"><span className="truncate">{i.habit.name}</span><span className={i.doneToday ? "text-emerald-600 dark:text-emerald-400 text-xs" : "text-muted-foreground text-xs"}>{i.doneToday ? "Feito" : "Pendente"}</span></div>))}</CardContent>
+          <CardContent className="space-y-2">{data.habits.todayItems.length === 0 ? <WidgetEmpty icon={<Repeat className="size-5" />} title="Nenhum hábito para hoje" hint="Crie um hábito para manter consistência." href="/habits" cta="Criar hábito" /> : data.habits.todayItems.slice(0, 6).map((i) => (<div key={i.habit.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"><span className="truncate">{i.habit.name}</span><span className={i.doneToday ? "text-emerald-600 dark:text-emerald-400 text-xs" : "text-muted-foreground text-xs"}>{i.doneToday ? "Feito" : "Pendente"}</span></div>))}</CardContent>
         </>
       );
     case "habits-consistency": return <KpiCard label="Consistência dos hábitos" value={`${data.habits.rate}%`} sub={`${data.habits.doneTodayCount}/${data.habits.todayTotal} hoje`} icon={<Repeat className="size-4 text-sky-600" />} color="rounded-lg bg-sky-500/10 p-2" />;
@@ -236,7 +248,7 @@ function WidgetBody({ id, data }: { id: string; data: DashboardData }) {
     case "finance-evolution":
       return (
         <>
-          <CardHeader><CardTitle className="text-base">Evolução financeira</CardTitle><CardDescription>Receitas vs despesas (12 meses).</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="text-base">Evolução financeira</CardTitle><CardDescription>Fluxo de caixa (12 meses): receitas {money(data.finance.income)} · despesas {money(data.finance.expense)} no mês. Patrimônio líquido separado.</CardDescription></CardHeader>
           <CardContent className="h-56">
             {data.financeMonthly.every((m) => m.income === 0 && m.expense === 0) ? (
               <div className="flex h-full flex-col items-center justify-center rounded-lg border border-dashed text-center"><Wallet className="mb-2 size-5 text-muted-foreground" /><p className="text-sm font-medium">Sem movimentações no período</p><Link href="/finance/transactions" className="mt-2 text-xs text-primary hover:underline">Registrar</Link></div>
@@ -260,7 +272,7 @@ function WidgetBody({ id, data }: { id: string; data: DashboardData }) {
       return (
         <>
           <CardHeader><CardTitle className="text-base">Atividades recentes</CardTitle></CardHeader>
-          <CardContent className="space-y-2">{data.recentActivity.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma atividade ainda.</p> : data.recentActivity.slice(0, 8).map((a) => (<div key={a.id} className="flex items-center justify-between gap-2 text-sm"><span className="truncate">{a.title}</span><span className="shrink-0 text-[11px] text-muted-foreground">{a.createdAt.slice(11, 16)}</span></div>))}</CardContent>
+          <CardContent className="space-y-2">{data.recentActivity.length === 0 ? <WidgetEmpty icon={<NotebookPen className="size-5" />} title="Nenhuma atividade" hint="Suas ações aparecerão aqui." href="/dashboard" cta="Começar" /> : data.recentActivity.slice(0, 8).map((a) => (<div key={a.id} className="flex items-center justify-between gap-2 text-sm"><span className="truncate">{a.title}</span><span className="shrink-0 text-[11px] text-muted-foreground">{a.createdAt.slice(11, 16)}</span></div>))}</CardContent>
         </>
       );
     case "areas":
@@ -282,7 +294,7 @@ function WidgetBody({ id, data }: { id: string; data: DashboardData }) {
       return (
         <>
           <CardHeader className="flex-row items-start justify-between space-y-0"><div className="space-y-1"><CardTitle className="text-base">Notas</CardTitle><CardDescription>Atualizadas recentemente.</CardDescription></div><Link href="/notes" className="text-sm text-muted-foreground hover:text-foreground">Ver</Link></CardHeader>
-          <CardContent className="space-y-2">{data.notesRecent.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma nota.</p> : data.notesRecent.map((n) => (<Link key={n.id} href={`/notes/${n.id}`} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted/40"><span className="truncate">{n.title}</span><NotebookPen className="size-3.5 shrink-0 text-muted-foreground" /></Link>))}</CardContent>
+          <CardContent className="space-y-2">{data.notesRecent.length === 0 ? <WidgetEmpty icon={<NotebookPen className="size-5" />} title="Nenhuma nota" hint="Registre uma nota ou ideia." href="/notes" cta="Nova nota" /> : data.notesRecent.map((n) => (<Link key={n.id} href={`/notes/${n.id}`} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted/40"><span className="truncate">{n.title}</span><NotebookPen className="size-3.5 shrink-0 text-muted-foreground" /></Link>))}</CardContent>
         </>
       );
     case "journal":
@@ -340,3 +352,5 @@ function QuickAction({ href, icon, title, desc }: { href: string; icon: React.Re
     </Link>
   );
 }
+
+function xlCols(n: number): string { return n <= 1 ? "xl:grid-cols-1" : n === 2 ? "xl:grid-cols-2" : n === 3 ? "xl:grid-cols-3" : n === 4 ? "xl:grid-cols-4" : "xl:grid-cols-5"; }

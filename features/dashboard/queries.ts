@@ -102,7 +102,7 @@ export async function getDashboardLayout(): Promise<WidgetInstance[]> {
 
 export async function saveDashboardLayout(layout: WidgetInstance[]): Promise<void> {
   const now = new Date().toISOString();
-  const clean = layout.filter((w) => WIDGET_REGISTRY[w.id]).map((w) => ({ id: w.id, hidden: !!w.hidden, size: w.size }));
+  const clean = layout.filter((w) => WIDGET_REGISTRY[w.id]).map((w) => ({ id: w.id, hidden: !!w.hidden, size: w.size, kpis: w.kpis }));
   db.insert(dashboardLayouts).values({ id: "default", layout: JSON.stringify(clean), updatedAt: now })
     .onConflictDoUpdate({ target: dashboardLayouts.id, set: { layout: JSON.stringify(clean), updatedAt: now } }).run();
 }

@@ -10,7 +10,7 @@ export async function saveDashboardLayoutAction(layout: WidgetInstance[]): Promi
   try {
     const clean = layout
       .filter((w) => WIDGET_REGISTRY[w.id])
-      .map((w) => ({ id: w.id, hidden: !!w.hidden, size: (w.size ?? WIDGET_REGISTRY[w.id].defaultSize) as WidgetSize }));
+      .map((w) => ({ id: w.id, hidden: !!w.hidden, size: (w.size ?? WIDGET_REGISTRY[w.id].defaultSize) as WidgetSize, kpis: w.kpis }));
     await saveDashboardLayout(clean);
     revalidatePath("/dashboard");
     return { ok: true };
