@@ -25,6 +25,7 @@ import {
   Zap,
   BarChart3,
   BookOpen,
+  Sun,
   type LucideIcon,
 } from "lucide-react";
 
@@ -45,6 +46,7 @@ export const navSections: NavSection[] = [
     title: "Visão geral",
     items: [
       { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+      { label: "Meu Dia", href: "/my-day", icon: Sun },
       { label: "Áreas da vida", href: "/areas", icon: Layers },
       { label: "Roda da Vida", href: "/wheel", icon: Radar },
       { label: "Estatísticas", href: "/reports", icon: BarChart3 },
