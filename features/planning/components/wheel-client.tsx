@@ -15,15 +15,15 @@ type Score = { assessmentId:string; areaId:string; areaName:string; score:number
 
 function Radar({ scores }: { scores: {label:string; value:number; color:string}[] }) {
   const size = 280; const cx=140; const cy=140; const r=100; const n=scores.length||1;
-  const pt = (i:number, val:number) => { const a = (-Math.PI/2) + (i*2*Math.PI/n); const rr = (val/10)*r; return [cx + rr*Math.cos(a), cy + rr*Math.sin(a)]; };
+  const pt = (i:number, val:number) => { const a = (-Math.PI/2) + (i*2*Math.PI/n); const rr = (val/100)*r; return [cx + rr*Math.cos(a), cy + rr*Math.sin(a)]; };
   const poly = scores.map((s,i)=>pt(i,s.value).join(",")).join(" ");
-  const rings = [2,4,6,8,10];
+  const rings = [20,40,60,80,100];
   return (
     <svg viewBox={`0 0 ${size} ${size}`} className="mx-auto w-full max-w-[320px]">
       {rings.map((rv)=> <polygon key={rv} points={scores.map((_,i)=>pt(i,rv).join(",")).join(" ")} fill="none" stroke="currentColor" opacity="0.12" />)}
-      {scores.map((_,i)=>{ const [x,y]=pt(i,10); return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="currentColor" opacity="0.12" />; })}
-      <polygon points={poly} fill="rgba(59,130,246,0.18)" stroke="rgb(59,130,246)" strokeWidth="2" />
-      {scores.map((s,i)=>{ const [x,y]=pt(i,s.value); const [lx,ly]=pt(i,11.8); return <g key={i}><circle cx={x} cy={y} r="3" fill={s.color || "rgb(59,130,246)"} /><text x={lx} y={ly} textAnchor="middle" fontSize="8" fill="currentColor" opacity="0.8">{s.label.length>12?s.label.slice(0,12)+"…":s.label}</text></g>; })}
+      {scores.map((_,i)=>{ const [x,y]=pt(i,100); return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="currentColor" opacity="0.12" />; })}
+      <polygon points={poly} fill="rgba(16,185,129,0.16)" stroke="rgb(16,185,129)" strokeWidth="2" />
+      {scores.map((s,i)=>{ const [x,y]=pt(i,s.value); const [lx,ly]=pt(i,112); return <g key={i}><circle cx={x} cy={y} r="3" fill={s.color || "rgb(59,130,246)"} /><text x={lx} y={ly} textAnchor="middle" fontSize="8" fill="currentColor" opacity="0.8">{s.label.length>12?s.label.slice(0,12)+"…":s.label}</text></g>; })}
     </svg>
   );
 }
@@ -53,10 +53,10 @@ export function WheelClient({ areas, assessments, scores }: { areas: Area[]; ass
   }
 
   const radarData = (selectedScores.length ? selectedScores : areas.map(a=>({areaName:a.name, score:values[a.id]??5, areaId:a.id, assessmentId:"", id:"" }))).map((s: {areaId:string; areaName:string; score:number})=>{
-    const area = areas.find(a=>a.id===s.areaId); return { label: s.areaName ?? area?.name ?? "Área", value: Number(s.score)||0, color: area?.color ?? "#3b82f6" };
+    const area = areas.find(a=>a.id===s.areaId); return { label: s.areaName ?? area?.name ?? "Área", value: (Number(s.score)||0) * 10, color: area?.color ?? "#3b82f6" };
   });
 
-  const avg = radarData.length ? (radarData.reduce((a,b)=>a+b.value,0)/radarData.length).toFixed(1) : "0";
+  const avg = radarData.length ? Math.round(radarData.reduce((a,b)=>a+b.value,0)/radarData.length) : 0;
   const weakest = [...radarData].sort((a,b)=>a.value-b.value)[0];
 
   return (
@@ -70,7 +70,7 @@ export function WheelClient({ areas, assessments, scores }: { areas: Area[]; ass
                 <Radar scores={radarData} />
                 <div className="space-y-3">
                   <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Média geral</p><p className="text-2xl font-semibold">{avg}</p></div>
-                  {weakest && <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Área que precisa de atenção</p><p className="text-sm font-medium">{weakest.label}</p><p className="text-xs text-muted-foreground">Nota {weakest.value}/10</p></div>}
+                  {weakest && <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Área que precisa de atenção</p><p className="text-sm font-medium">{weakest.label}</p><p className="text-xs text-muted-foreground">Nota {weakest.value}/100</p></div>}
                   <div className="space-y-2 max-h-64 overflow-auto">{radarData.map((s)=>(<div key={s.label} className="flex items-center gap-2 text-xs"><span className="size-2 rounded-full" style={{backgroundColor:s.color}} /><span className="flex-1 truncate text-muted-foreground">{s.label}</span><span className="font-medium">{s.value}</span></div>))}</div>
                 </div>
               </div>

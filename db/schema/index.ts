@@ -13,3 +13,4 @@ export * from "./finance";
 export * from "./knowledge";
 export * from "./phase6";
 export * from "./focus";
+export * from "./wheel";
