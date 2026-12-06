@@ -1,17 +1,11 @@
 import Link from "next/link";
 import { Target, TrendingUp, AlertTriangle, Clock, CircleSlash, CheckCircle2, Layers } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { StatCard } from "@/components/shared/stat-card";
 import { isGoalOverdue, isGoalDueSoon, isGoalStalled, daysUntilDue, goalPriorityRank } from "../utils";
 import type { GoalListItem, GoalStats } from "../queries";
 
-function Stat({ icon, label, value, sub, accent }: { icon: React.ReactNode; label: string; value: React.ReactNode; sub?: string; accent?: string }) {
-  return (
-    <Card><CardContent className="flex items-center gap-3 p-4">
-      <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${accent ?? "bg-primary/10 text-primary"}`}>{icon}</span>
-      <div className="min-w-0"><p className="text-2xl font-semibold leading-none tabular-nums">{value}</p><p className="mt-1 text-xs text-muted-foreground">{label}</p>{sub ? <p className="text-[11px] text-muted-foreground">{sub}</p> : null}</div>
-    </CardContent></Card>
-  );
-}
+const Stat = StatCard;
 
 export function GoalsDashboard({ items, stats }: { items: GoalListItem[]; stats: GoalStats }) {
   const active = items.filter((i) => i.goal.status === "active");

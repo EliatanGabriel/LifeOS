@@ -4,15 +4,14 @@ import Link from "next/link";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, PieChart, Pie, Cell } from "recharts";
 import { CheckSquare, Clock, AlertTriangle, FolderKanban, Target, TrendingUp, Wallet, Repeat, CalendarDays, ListChecks, ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { StatCard } from "@/components/shared/stat-card";
 import { formatCurrencyBRL, formatDateBR } from "@/lib/utils";
 import type { WeeklyReviewData } from "../queries";
 
 const TOOLTIP = { borderRadius: 8, border: "1px solid var(--border)", background: "var(--popover)", color: "var(--popover-foreground)", fontSize: 12 } as const;
 const COLORS = ["#0f766e", "#0ea5e9", "#8b5cf6", "#f59e0b", "#f43f5e", "#10b981", "#64748b"];
 
-function Stat({ icon, label, value, sub, accent }: { icon: React.ReactNode; label: string; value: React.ReactNode; sub?: string; accent?: string }) {
-  return <Card><CardContent className="flex items-center gap-3 p-4"><span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${accent ?? "bg-primary/10 text-primary"}`}>{icon}</span><div className="min-w-0"><p className="text-2xl font-semibold leading-none tabular-nums">{value}</p><p className="mt-1 text-xs text-muted-foreground">{label}</p>{sub ? <p className="text-[11px] text-muted-foreground">{sub}</p> : null}</div></CardContent></Card>;
-}
+const Stat = StatCard;
 
 export function WeeklyReviewDashboard({ data }: { data: WeeklyReviewData }) {
   const s = data.summary; const f = data.finance; const h = data.habits; const a = data.analysis; const n = data.nextWeek;
