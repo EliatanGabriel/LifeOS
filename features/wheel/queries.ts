@@ -80,7 +80,7 @@ async function getAutoContext(areaId: string, dimension: AutoDimension): Promise
       netWorthDeltaPct, result: finStats.balance ?? finStats.income - finStats.expense,
       budgetOk: finStats.budgetPlanned <= 0 ? true : finStats.budgetSpent <= finStats.budgetPlanned,
       goalCoveragePct: target ? clamp100((saved / target) * 100) : (areaFinGoals.length ? clamp100(areaFinGoals.reduce((a, g) => a + g.progressPercent, 0) / areaFinGoals.length) : null),
-      organized: true,
+      organized: (finStats.budgetPlanned <= 0 || finStats.budgetSpent <= finStats.budgetPlanned) && summary.totalBalance >= 0,
     };
     void financeGoalLinks;
   }
