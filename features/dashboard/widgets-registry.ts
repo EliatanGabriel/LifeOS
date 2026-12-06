@@ -14,7 +14,7 @@ export type WidgetSize = "sm" | "md" | "lg" | "full";
 export type WidgetDef = { title: string; description: string; icon: LucideIcon; defaultSize: WidgetSize; area: WidgetArea };
 
 export const WIDGET_REGISTRY: Record<string, WidgetDef> = {
-  overview: { title: "Indicadores gerais", description: "Resumo consolidado de todas as áreas.", icon: LayoutDashboard, defaultSize: "full", area: "geral" },
+  overview: { title: "Indicadores principais", description: "Resumo consolidado das áreas principais.", icon: LayoutDashboard, defaultSize: "full", area: "geral" },
   "tasks-completed": { title: "Tarefas concluídas", description: "Concluídas no período.", icon: CheckSquare, defaultSize: "sm", area: "tarefas" },
   "tasks-pending": { title: "Tarefas pendentes", description: "Pendentes e atrasadas.", icon: Clock, defaultSize: "sm", area: "tarefas" },
   "today-tasks": { title: "Tarefas de hoje", description: "Foco no que importa agora.", icon: CheckSquare, defaultSize: "lg", area: "tarefas" },
@@ -46,28 +46,23 @@ export const WIDGET_REGISTRY: Record<string, WidgetDef> = {
 export type WidgetInstance = { id: string; hidden?: boolean; size?: WidgetSize };
 
 export const DEFAULT_LAYOUT: WidgetInstance[] = [
+  // 1) indicadores principais (sem repetir nos cards abaixo)
   { id: "overview", size: "full" },
-  { id: "tasks-completed", size: "sm" },
-  { id: "tasks-pending", size: "sm" },
-  { id: "projects-active", size: "sm" },
-  { id: "net-worth", size: "sm" },
+  // 2) foco do dia + agenda
   { id: "today-tasks", size: "lg" },
-  { id: "goals-progress", size: "md" },
-  { id: "finance-summary", size: "sm" },
-  { id: "habits-today", size: "md" },
   { id: "upcoming-events", size: "md" },
+  // 3) metas + hábitos
+  { id: "goals-progress", size: "md" },
+  { id: "habits-today", size: "md" },
+  // 4) finanças (visão geral + gráfico)
   { id: "finance-evolution", size: "lg" },
-  { id: "recent-activity", size: "md" },
+  // 5) insights + atividade
   { id: "insights", size: "md" },
-  { id: "habits-consistency", size: "sm" },
-  { id: "investments", size: "sm" },
-  { id: "routines", size: "md" },
+  { id: "recent-activity", size: "md" },
+  // 6) áreas da vida + conhecimento + notas
   { id: "areas", size: "md" },
-  { id: "wheel", size: "md" },
-  { id: "knowledge", size: "lg" },
   { id: "notes", size: "md" },
-  { id: "weekly-review", size: "sm" },
-  { id: "quick-links", size: "md" },
+  { id: "knowledge", size: "lg" },
 ];
 
 export const SIZE_LABEL: Record<WidgetSize, string> = { sm: "P", md: "M", lg: "G", full: "Total" };

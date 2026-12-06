@@ -24,22 +24,36 @@ import type { DashboardData } from "../queries";
 function spanClass(size: WidgetSize): string {
   switch (size) {
     case "sm": return "sm:col-span-1";
-    case "md": return "sm:col-span-1 xl:col-span-1";
-    case "lg": return "sm:col-span-2 xl:col-span-2";
-    case "full": return "sm:col-span-2 xl:col-span-3";
+    case "md": return "sm:col-span-1 lg:col-span-1";
+    case "lg": return "sm:col-span-2 lg:col-span-2";
+    case "full": return "sm:col-span-2 lg:col-span-3";
     default: return "";
   }
 }
 function MiniBar({ pct }: { pct: number }) {
-  return <div className="h-1.5 rounded-full bg-muted"><div className="h-1.5 rounded-full bg-primary transition-all" style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} /></div>;
+  const value = Math.max(0, Math.min(100, pct));
+  return <div className="h-1.5 rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}><div className="h-1.5 rounded-full bg-primary transition-all" style={{ width: `${value}%` }} /></div>;
 }
 function KpiCard({ label, value, sub, icon, color }: { label: string; value: React.ReactNode; sub?: string; icon: React.ReactNode; color?: string }) {
   return (
-    <Card className="h-full"><CardContent className="p-5">
-      <div className="flex items-center justify-between gap-4"><p className="text-sm text-muted-foreground">{label}</p><div className={`rounded-lg p-2 ${color ?? "bg-primary/10 text-primary"}`}>{icon}</div></div>
-      <p className="mt-3 text-3xl font-semibold tracking-tight">{value}</p>
-      {sub ? <p className="mt-1 text-xs text-muted-foreground">{sub}</p> : null}
-    </CardContent></Card>
+    <Card className="h-full">
+      <CardContent className="flex h-full flex-col gap-3 p-5">
+        <div className="flex items-center justify-between gap-4"><p className="text-sm font-medium text-muted-foreground">{label}</p><div className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${color ?? "bg-primary/10 text-primary"}`}>{icon}</div></div>
+        <p className="text-3xl font-semibold leading-none tracking-tight tabular-nums">{value}</p>
+        {sub ? <p className="text-xs text-muted-foreground">{sub}</p> : <span className="h-4" />}
+      </CardContent>
+    </Card>
+  );
+}
+
+/* célula de estatística compacta (sem card aninhado) */
+function Stat({ label, value, sub, accent }: { label: string; value: React.ReactNode; sub?: string; accent?: string }) {
+  return (
+    <div className="bg-card p-4 sm:p-5">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className={`mt-2 text-2xl font-semibold leading-none tracking-tight tabular-nums ${accent ?? ""}`}>{value}</p>
+      {sub ? <p className="mt-1.5 text-[11px] text-muted-foreground">{sub}</p> : null}
+    </div>
   );
 }
 
@@ -97,13 +111,13 @@ export function DashboardWidgets({ data, initialLayout }: { data: DashboardData;
         </CardContent></Card>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {(editing ? layout : active).map((w) => {
           const def = WIDGET_REGISTRY[w.id]; if (!def) return null;
           const size = w.size ?? def.defaultSize;
           const Icon = def.icon;
           return (
-            <div key={w.id} className={`${spanClass(size)} ${w.hidden ? "opacity-50" : ""}`}>
+            <div key={w.id} className={`min-w-0 ${spanClass(size)} ${w.hidden ? "opacity-50" : ""}`}>
               {w.id === "knowledge" && !editing ? <KnowledgeWidgets data={data.knowledge} /> : (
               <Card className="h-full">
                 {editing ? (
@@ -147,19 +161,21 @@ function WidgetBody({ id, data }: { id: string; data: DashboardData }) {
   switch (id) {
     case "overview":
       return (
-        <CardContent className="p-5">
-          <p className="mb-3 text-sm font-semibold">Indicadores gerais</p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Concluídas no período</p><p className="mt-1 text-2xl font-semibold">{data.completedThisMonth}</p></div>
-            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Pendentes / atrasadas</p><p className="mt-1 text-2xl font-semibold">{data.summary.pending}</p><p className="text-[11px] text-muted-foreground">{data.summary.overdue} atrasada(s)</p></div>
-            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Projetos / Metas</p><p className="mt-1 text-2xl font-semibold">{activeProjects} / {activeGoals.length}</p></div>
-            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Patrimônio líquido</p><p className="mt-1 text-2xl font-semibold">{money(data.finance.netWorth)}</p></div>
-            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Hábitos hoje</p><p className="mt-1 text-2xl font-semibold">{data.habits.doneTodayCount}/{data.habits.todayTotal}</p><p className="text-[11px] text-muted-foreground">{data.habits.rate}% consistência</p></div>
-            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Receitas / Despesas</p><p className="mt-1 text-sm font-semibold"><span className="text-emerald-600">{money(data.finance.income)}</span> / <span className="text-rose-600">{money(data.finance.expense)}</span></p></div>
-            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Compromissos (7d)</p><p className="mt-1 text-2xl font-semibold">{data.upcomingEvents.length}</p></div>
-            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Atividades recentes</p><p className="mt-1 text-2xl font-semibold">{data.recentActivity.length}</p></div>
-          </div>
-        </CardContent>
+        <>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Indicadores principais</CardTitle>
+            <CardDescription>Resumo do seu dia, produtividade, metas, hábitos e finanças.</CardDescription>
+          </CardHeader>
+          <CardContent className="px-0 pb-0">
+            <div className="grid grid-cols-2 gap-px overflow-hidden border-t bg-border sm:grid-cols-3 lg:grid-cols-5">
+              <Stat label="Tarefas pendentes" value={data.summary.pending} sub={data.summary.overdue > 0 ? `${data.summary.overdue} atrasada(s)` : "nenhuma atrasada"} />
+              <Stat label="Tarefas concluídas" value={data.summary.done} sub={`${data.completedThisMonth} no mês · ${completion}%`} accent="text-emerald-600 dark:text-emerald-400" />
+              <Stat label="Metas ativas" value={activeGoals.length} sub={`progresso médio ${goalsAvg}%`} />
+              <Stat label="Saldo financeiro" value={money(data.finance.totalBalance)} sub={`${money(data.finance.income)} − ${money(data.finance.expense)} no mês`} accent={data.finance.totalBalance < 0 ? "text-rose-600" : ""} />
+              <Stat label="Progresso dos hábitos" value={`${data.habits.rate}%`} sub={`${data.habits.doneTodayCount}/${data.habits.todayTotal} hoje`} />
+            </div>
+          </CardContent>
+        </>
       );
     case "tasks-completed": return <KpiCard label="Tarefas concluídas" value={data.summary.done} sub={`${completion}% de conclusão geral`} icon={<CheckSquare className="size-4 text-emerald-600 dark:text-emerald-400" />} color="rounded-lg bg-emerald-500/10 p-2" />;
     case "tasks-pending": return <KpiCard label="Tarefas pendentes" value={data.summary.pending} sub={data.summary.overdue > 0 ? `${data.summary.overdue} atrasada(s)` : "Nenhuma atrasada"} icon={<Clock className="size-4 text-amber-600 dark:text-amber-400" />} color="rounded-lg bg-amber-500/10 p-2" />;
@@ -208,12 +224,20 @@ function WidgetBody({ id, data }: { id: string; data: DashboardData }) {
         <>
           <CardHeader><CardTitle className="text-base">Evolução financeira</CardTitle><CardDescription>Receitas vs despesas (12 meses).</CardDescription></CardHeader>
           <CardContent className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.financeMonthly.map((m) => ({ month: m.month.slice(5), income: m.income / 100, expense: m.expense / 100 }))}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" /><XAxis dataKey="month" fontSize={10} /><YAxis fontSize={10} width={40} /><Tooltip />
-                <Bar dataKey="income" fill="#10b981" name="Receitas" /><Bar dataKey="expense" fill="#f43f5e" name="Despesas" />
-              </BarChart>
-            </ResponsiveContainer>
+            {data.financeMonthly.every((m) => m.income === 0 && m.expense === 0) ? (
+              <div className="flex h-full items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Sem movimentações no período.</div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.financeMonthly.map((m) => ({ month: m.month.slice(5), income: m.income / 100, expense: m.expense / 100 }))} margin={{ top: 8, right: 8, left: 8, bottom: 0 }} barGap={2}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
+                  <XAxis dataKey="month" fontSize={10} tickLine={false} axisLine={false} tickMargin={6} />
+                  <YAxis fontSize={10} width={44} tickLine={false} axisLine={false} tickFormatter={(v) => `${Math.round(Number(v))}`} />
+                  <Tooltip cursor={{ fill: "var(--muted)" }} contentStyle={{ borderRadius: 8, border: "1px solid var(--border)", background: "var(--popover)", color: "var(--popover-foreground)", fontSize: 12 }} />
+                  <Bar dataKey="income" fill="#10b981" name="Receitas" radius={[4, 4, 0, 0]} maxBarSize={22} />
+                  <Bar dataKey="expense" fill="#f43f5e" name="Despesas" radius={[4, 4, 0, 0]} maxBarSize={22} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </CardContent>
         </>
       );
