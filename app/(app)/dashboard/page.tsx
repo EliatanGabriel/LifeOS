@@ -3,6 +3,7 @@ import { CheckSquare, CalendarDays, Target, Wallet, Repeat, NotebookPen, Inbox }
 import { buttonVariants } from "@/components/ui/button";
 import { ensureDefaultAreasAction } from "@/features/areas/actions";
 import { getDashboardData, getDashboardLayout } from "@/features/dashboard/queries";
+import { getPreferences } from "@/features/settings/prefs";
 import { DashboardWidgets } from "@/features/dashboard/components/dashboard-widgets";
 import { ensureDefaultAutomations } from "@/features/automations/seed";
 import { scanScheduledEvents } from "@/features/automations/scheduler";
@@ -27,6 +28,8 @@ export default async function DashboardPage() {
   try { scanScheduledEvents(); } catch { /* noop */ }
 
   const [data, layout] = await Promise.all([getDashboardData(), getDashboardLayout()]);
+  const prefs = getPreferences();
+  const userName = (prefs.displayName && prefs.displayName.trim()) || "você";
 
   const pending = data.summary.pending;
   const orientation =
@@ -35,11 +38,11 @@ export default async function DashboardPage() {
       : `Você tem ${pending} tarefa(s) pendente(s)${data.summary.overdue > 0 ? `, ${data.summary.overdue} atrasada(s)` : ""}. Comece pelo que é mais importante.`;
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col gap-4 border-b border-border/60 pb-5">
+    <div className="dark dashboard-premium min-h-full space-y-6 bg-background text-foreground">
+      <header className="flex flex-col gap-4 rounded-xl border border-border/60 bg-card px-5 py-4 sm:px-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 space-y-1.5">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{getGreeting()}.</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{getGreeting()}, {userName}.</h1>
             <p className="text-sm capitalize text-muted-foreground">{formatLongDate()}</p>
             <p className="max-w-2xl text-sm text-muted-foreground">{orientation}</p>
           </div>

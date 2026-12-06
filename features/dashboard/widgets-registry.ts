@@ -37,7 +37,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDef> = {
   inbox: { title: "Inbox", description: "Capturas pendentes.", icon: Inbox, defaultSize: "sm", area: "geral" },
   notifications: { title: "Notificações", description: "Não lidas.", icon: Bell, defaultSize: "sm", area: "geral" },
   insights: { title: "Insights", description: "Sugestões baseadas nos seus dados.", icon: Sparkles, defaultSize: "md", area: "geral" },
-  "quick-links": { title: "Próximos passos", description: "Atalhos rápidos.", icon: Link2, defaultSize: "md", area: "geral" },
+  "quick-links": { title: "Ações rápidas", description: "Atalhos para começar.", icon: Link2, defaultSize: "md", area: "geral" },
   "weekly-review": { title: "Revisão semanal", description: "Acesso rápido à revisão.", icon: BookOpen, defaultSize: "sm", area: "produtividade" },
   achievements: { title: "Conquistas", description: "Metas e projetos concluídos.", icon: Award, defaultSize: "md", area: "metas" },
   journal: { title: "Diário", description: "Entradas recentes.", icon: BookHeart, defaultSize: "sm", area: "notas" },
@@ -63,6 +63,8 @@ export const DEFAULT_LAYOUT: WidgetInstance[] = [
   { id: "areas", size: "md" },
   { id: "notes", size: "md" },
   { id: "knowledge", size: "lg" },
+  // 7) ações rápidas
+  { id: "quick-links", size: "md" },
 ];
 
 export const SIZE_LABEL: Record<WidgetSize, string> = { sm: "P", md: "M", lg: "G", full: "Total" };

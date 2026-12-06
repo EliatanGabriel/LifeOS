@@ -37,13 +37,25 @@ function MiniBar({ pct }: { pct: number }) {
 }
 function KpiCard({ label, value, sub, icon, color }: { label: string; value: React.ReactNode; sub?: string; icon: React.ReactNode; color?: string }) {
   return (
-    <Card className="h-full">
+    <Card className="card-interactive h-full">
       <CardContent className="flex h-full flex-col gap-3 p-5">
         <div className="flex items-center justify-between gap-4"><p className="text-sm font-medium text-muted-foreground">{label}</p><div className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${color ?? "bg-primary/10 text-primary"}`}>{icon}</div></div>
         <p className="text-3xl font-semibold leading-none tracking-tight tabular-nums">{value}</p>
         {sub ? <p className="text-xs text-muted-foreground">{sub}</p> : <span className="h-4" />}
       </CardContent>
     </Card>
+  );
+}
+
+/* estado vazio elegante dentro do widget */
+function WidgetEmpty({ icon, title, hint, href, cta }: { icon: React.ReactNode; title: string; hint?: string; href?: string; cta?: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed px-4 py-8 text-center">
+      <span className="mb-2 flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">{icon}</span>
+      <p className="text-sm font-medium">{title}</p>
+      {hint ? <p className="mt-1 max-w-xs text-xs text-muted-foreground">{hint}</p> : null}
+      {href && cta ? <Link href={href} className="mt-3 inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs hover:bg-muted">{cta}<ArrowRight className="size-3" /></Link> : null}
+    </div>
   );
 }
 
@@ -168,10 +180,11 @@ function WidgetBody({ id, data }: { id: string; data: DashboardData }) {
             <CardDescription>Resumo do seu dia, produtividade, metas, hábitos e finanças.</CardDescription>
           </CardHeader>
           <CardContent className="px-0 pb-0">
-            <div className="grid grid-cols-2 gap-px overflow-hidden border-t bg-border sm:grid-cols-3 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-px overflow-hidden border-t bg-border sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6">
               <Stat label="Tarefas pendentes" value={data.summary.pending} sub={data.summary.overdue > 0 ? `${data.summary.overdue} atrasada(s)` : "nenhuma atrasada"} />
               <Stat label="Tarefas concluídas" value={data.summary.done} sub={`${data.completedThisMonth} no mês · ${completion}%`} accent="text-emerald-600 dark:text-emerald-400" />
-              <Stat label="Metas ativas" value={activeGoals.length} sub={`progresso médio ${goalsAvg}%`} />
+              <Stat label="Projetos ativos" value={activeProjects} sub={`${data.projects.length} no total`} accent="text-violet-600 dark:text-violet-400" />
+              <Stat label="Metas em andamento" value={activeGoals.length} sub={`progresso médio ${goalsAvg}%`} />
               <Stat label="Saldo financeiro" value={money(data.finance.totalBalance)} sub={`${money(data.finance.income)} − ${money(data.finance.expense)} no mês`} accent={data.finance.totalBalance < 0 ? "text-rose-600" : ""} />
               <Stat label="Progresso dos hábitos" value={`${data.habits.rate}%`} sub={`${data.habits.doneTodayCount}/${data.habits.todayTotal} hoje`} />
             </div>
@@ -184,7 +197,7 @@ function WidgetBody({ id, data }: { id: string; data: DashboardData }) {
       return (
         <>
           <CardHeader className="flex-row items-start justify-between space-y-0"><div className="space-y-1"><CardTitle className="text-base">Tarefas de hoje</CardTitle><CardDescription>Foco no que importa agora.</CardDescription></div><Link href="/tasks" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">Ver <ArrowRight className="size-3.5" /></Link></CardHeader>
-          <CardContent>{data.todayTasks.length === 0 ? <div className="rounded-lg border border-dashed p-6 text-center"><p className="text-sm font-medium">Nada marcado para hoje</p><p className="mt-1 text-sm text-muted-foreground">Planeje seu dia.</p></div> : <TaskListCompact tasks={data.todayTasks} />}</CardContent>
+          <CardContent>{data.todayTasks.length === 0 ? <WidgetEmpty icon={<CheckSquare className="size-5" />} title="Nada marcado para hoje" hint="Planeje seu dia." href="/tasks" cta="Ver tarefas" /> : <TaskListCompact tasks={data.todayTasks} />}</CardContent>
         </>
       );
     case "projects-active": return <KpiCard label="Projetos em andamento" value={activeProjects} icon={<FolderKanban className="size-4 text-violet-600" />} color="rounded-lg bg-violet-500/10 p-2" />;
@@ -226,7 +239,7 @@ function WidgetBody({ id, data }: { id: string; data: DashboardData }) {
           <CardHeader><CardTitle className="text-base">Evolução financeira</CardTitle><CardDescription>Receitas vs despesas (12 meses).</CardDescription></CardHeader>
           <CardContent className="h-56">
             {data.financeMonthly.every((m) => m.income === 0 && m.expense === 0) ? (
-              <div className="flex h-full items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">Sem movimentações no período.</div>
+              <div className="flex h-full flex-col items-center justify-center rounded-lg border border-dashed text-center"><Wallet className="mb-2 size-5 text-muted-foreground" /><p className="text-sm font-medium">Sem movimentações no período</p><Link href="/finance/transactions" className="mt-2 text-xs text-primary hover:underline">Registrar</Link></div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.financeMonthly.map((m) => ({ month: m.month.slice(5), income: m.income / 100, expense: m.expense / 100 }))} margin={{ top: 8, right: 8, left: 8, bottom: 0 }} barGap={2}>
@@ -305,16 +318,25 @@ function WidgetBody({ id, data }: { id: string; data: DashboardData }) {
     case "quick-links":
       return (
         <>
-          <CardHeader className="flex-row items-start justify-between space-y-0"><div className="space-y-1"><CardTitle className="text-base">Próximos passos</CardTitle><CardDescription>Atalhos rápidos.</CardDescription></div><CalendarDays className="size-4 text-muted-foreground" /></CardHeader>
+          <CardHeader className="flex-row items-start justify-between space-y-0"><div className="space-y-1"><CardTitle className="text-base">Ações rápidas</CardTitle><CardDescription>Atalhos para começar.</CardDescription></div><CalendarDays className="size-4 text-muted-foreground" /></CardHeader>
           <CardContent className="grid gap-2 sm:grid-cols-2">
-            <Link href="/planning" className="rounded-lg border px-3 py-3 text-sm hover:bg-muted/40">Planejamento semanal/mensal</Link>
-            <Link href="/goals" className="rounded-lg border px-3 py-3 text-sm hover:bg-muted/40">Criar/atualizar metas</Link>
-            <Link href="/habits" className="rounded-lg border px-3 py-3 text-sm hover:bg-muted/40">Registrar hábitos</Link>
-            <Link href="/wheel" className="rounded-lg border px-3 py-3 text-sm hover:bg-muted/40">Avaliar Roda da Vida</Link>
+            <QuickAction href="/planning" icon={<CalendarDays className="size-4" />} title="Planejamento" desc="Semana e mês" />
+            <QuickAction href="/goals" icon={<TrendingUp className="size-4" />} title="Metas" desc="Criar/atualizar" />
+            <QuickAction href="/habits" icon={<Repeat className="size-4" />} title="Hábitos" desc="Registrar" />
+            <QuickAction href="/wheel" icon={<NotebookPen className="size-4" />} title="Roda da Vida" desc="Avaliar" />
           </CardContent>
         </>
       );
     default:
       return <CardContent className="p-5 text-sm text-muted-foreground">Widget indisponível.</CardContent>;
   }
+}
+
+function QuickAction({ href, icon, title, desc }: { href: string; icon: React.ReactNode; title: string; desc: string }) {
+  return (
+    <Link href={href} className="card-interactive flex items-center gap-3 rounded-lg border px-3 py-2.5 hover:bg-muted/40">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">{icon}</span>
+      <span className="min-w-0"><span className="block truncate text-sm font-medium">{title}</span><span className="block truncate text-xs text-muted-foreground">{desc}</span></span>
+    </Link>
+  );
 }
