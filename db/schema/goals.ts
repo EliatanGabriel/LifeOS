@@ -13,7 +13,9 @@ export const goals = sqliteTable("goals", {
   status: text("status", { enum: ["active", "paused", "done", "archived"] }).notNull().default("active"),
   startDate: text("start_date"),
   targetDate: text("target_date"),
-  metricType: text("metric_type", { enum: ["boolean", "numeric"] }).notNull().default("boolean"),
+  // Tipos de meta. Coluna text sem CHECK; compatível com registros antigos. Default "boolean" preservado.
+  //   "completion" = Conclusão (Sim/Não) | "numeric" = Mensurável (Valor) | "boolean" = Progresso (%)
+  metricType: text("metric_type", { enum: ["boolean", "numeric", "completion"] }).notNull().default("boolean"),
   unit: text("unit"),
   startValue: real("start_value").notNull().default(0),
   targetValue: real("target_value").notNull().default(100),

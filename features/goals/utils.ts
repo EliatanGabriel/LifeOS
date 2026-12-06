@@ -37,6 +37,7 @@ export function isGoalDueSoon(g: GoalLike, withinDays = 7, today = todayISO()): 
 /** quanto falta para alcançar a meta */
 export function goalRemaining(g: GoalLike): { numeric: number | null; percent: number; label: string } {
   if (g.status === "done" || g.progressPercent >= 100) return { numeric: 0, percent: 0, label: "Concluída" };
+  if (g.metricType === "completion") return { numeric: null, percent: 100, label: "Pendente" };
   if (g.metricType === "numeric") {
     const rem = Math.max(0, g.targetValue - g.currentValue);
     const rounded = Math.round(rem * 100) / 100;
