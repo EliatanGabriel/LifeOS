@@ -145,6 +145,45 @@ export async function getTotalBalanceEvolution(months = 12): Promise<Array<{ mon
   return flow.points.map((p) => ({ month: p.month, totalBalance: p.balanceEnd }));
 }
 
+/**
+ * Evolução patrimonial (netWorth) ao fim de cada mês.
+ * Reconstruído: saldo em contas + investedCurrent histórico (finance_investment_moves: aporte +, resgate −, rendimento +).
+ * Sem alterar getFinanceSummary. outros ativos, dívidas e a pagar usam valor atual (não há histórico/snapshot no banco); identificado.
+ */
+export async function getNetWorthEvolution(
+  cashFlow: CashFlow,
+  otherAssets: number,
+  extraLiabilities: number,
+  payablesPending: number,
+): Promise<Array<{ month: string; netWorth: number; cash: number; investedCurrent: number }>> {
+  const investments = await getInvestments();
+  const moves = db.select().from(financeInvestmentMoves).all();
+  const today = todayISO();
+
+  function investedCurrentAt(date: string): number {
+    let total = 0;
+    for (const inv of investments) {
+      if (inv.createdAt.slice(0, 10) > date) continue;
+      let cur = inv.currentCents;
+      for (const m of moves) {
+        if (m.investmentId !== inv.id) continue;
+        if (m.date.slice(0, 10) <= date) continue; // só movimentos depois do corte
+        if (m.kind === "aporte") cur -= m.amountCents;
+        else if (m.kind === "resgate") cur += m.amountCents;
+        else if (m.kind === "rendimento") cur -= m.amountCents;
+      }
+      total += Math.max(0, cur);
+    }
+    return total;
+  }
+
+  return cashFlow.points.map((p) => {
+    const me = monthEnd(p.month); const cutoff = me < today ? me : today;
+    const cash = p.balanceEnd; const investedCurrent = investedCurrentAt(cutoff);
+    return { month: p.month, netWorth: cash + investedCurrent + otherAssets - extraLiabilities - payablesPending, cash, investedCurrent };
+  });
+}
+
 /* ---------------- Investimentos ---------------- */
 export type InvestmentView = { id: string; name: string; type: string; institution: string | null; invested: number; current: number; gain: number; gainPct: number; appliedAt: string | null };
 export type InvestmentsSummary = { items: InvestmentView[]; investedTotal: number; currentTotal: number; gainTotal: number; gainPctTotal: number };

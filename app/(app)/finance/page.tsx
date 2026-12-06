@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { getFinanceSummary, getTransactions, getPayables, getReceivables, getCards, getCardCharges } from "@/features/finance/queries";
-import { getCashFlow, getExpenseCategoryComparison, getNetWorthBreakdown, getInvestmentsView, getInvestmentMovesSeries } from "@/features/finance/analytics";
+import { getCashFlow, getExpenseCategoryComparison, getNetWorthBreakdown, getInvestmentsView, getInvestmentMovesSeries, getNetWorthEvolution } from "@/features/finance/analytics";
 import { FinanceDashboard } from "@/features/finance/components/finance-dashboard";
 import { monthKey } from "@/features/finance/utils";
 import { formatCurrencyBRL, todayISO } from "@/lib/utils";
@@ -31,7 +31,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
     getInvestmentsView(),
     getInvestmentMovesSeries(cashflowMonths),
   ]);
-  const balanceEvolution = cashFlow.points.map((p) => ({ month: p.month, totalBalance: p.balanceEnd }));
+  const netWorthEvolution = await getNetWorthEvolution(cashFlow, netWorth.otherAssets, netWorth.liabilities - netWorth.payablesPending, netWorth.payablesPending);
 
   const categoryMonth = categoryRaw && /^\d{4}-\d{2}$/.test(categoryRaw) ? categoryRaw : currentMonth;
   const categoryComparison = await getExpenseCategoryComparison(categoryMonth);
@@ -68,7 +68,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         cashFlow={cashFlow}
         categoryComparison={categoryComparison}
         netWorth={netWorth}
-        balanceEvolution={balanceEvolution}
+        netWorthEvolution={netWorthEvolution}
         investments={investments}
         investmentMoves={investmentMoves}
         monthLabel={catMonthLabel}

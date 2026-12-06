@@ -21,11 +21,11 @@ function Delta({ value }: { value: number | null }) {
   return <span className={`inline-flex items-center gap-0.5 text-[11px] font-medium ${up ? "text-emerald-600" : "text-rose-600"}`}>{up ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}{Math.abs(value)}%</span>;
 }
 
-export function FinanceDashboard({ cashFlow, categoryComparison, netWorth, balanceEvolution, investments, investmentMoves, monthLabel }: {
+export function FinanceDashboard({ cashFlow, categoryComparison, netWorth, netWorthEvolution, investments, investmentMoves, monthLabel }: {
   cashFlow: CashFlow;
   categoryComparison: Array<CategorySpend & { prevTotal: number; delta: number | null }>;
   netWorth: NetWorthBreakdown;
-  balanceEvolution: Array<{ month: string; totalBalance: number }>;
+  netWorthEvolution: Array<{ month: string; netWorth: number; cash: number; investedCurrent: number }>;
   investments: InvestmentsSummary;
   investmentMoves: InvestmentMovePoint[];
   monthLabel: string;
@@ -109,11 +109,11 @@ export function FinanceDashboard({ cashFlow, categoryComparison, netWorth, balan
           </CardContent>
         </Card>
         <Card className="lg:col-span-2">
-          <CardHeader><CardTitle className="text-base">Evolução patrimonial</CardTitle><CardDescription>Saldo em contas ao fim de cada mês (dado real reconstruído). Patrimônio atual completo na composição acima; investimentos em &quot;Investimentos&quot;.</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="text-base">Evolução patrimonial</CardTitle><CardDescription>Patrimônio líquido ao fim de cada mês. Reconstruído: saldo em contas + investimentos históricos; outros ativos, dívidas e a pagar usam valor atual. Patrimônio atual na composição acima.</CardDescription></CardHeader>
           <CardContent className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={balanceEvolution.map((p) => ({ month: p.month.slice(5), totalBalance: p.totalBalance }))} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" /><XAxis dataKey="month" fontSize={10} tickLine={false} axisLine={false} tickMargin={6} /><YAxis fontSize={10} width={48} tickLine={false} axisLine={false} tickFormatter={moneyTick} /><Tooltip contentStyle={TOOLTIP} formatter={(v: unknown) => formatCurrencyBRL(Number(v ?? 0))} /><Line type="monotone" dataKey="totalBalance" name="Saldo em contas" stroke={BALANCE} strokeWidth={2} dot={false} />
+              <LineChart data={netWorthEvolution.map((p) => ({ month: p.month.slice(5), netWorth: p.netWorth }))} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" /><XAxis dataKey="month" fontSize={10} tickLine={false} axisLine={false} tickMargin={6} /><YAxis fontSize={10} width={48} tickLine={false} axisLine={false} tickFormatter={moneyTick} /><Tooltip contentStyle={TOOLTIP} formatter={(v: unknown) => formatCurrencyBRL(Number(v ?? 0))} /><Line type="monotone" dataKey="netWorth" name="Patrimônio líquido" stroke={BALANCE} strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </CardContent>
