@@ -109,7 +109,7 @@ export function FinanceDashboard({ cashFlow, categoryComparison, netWorth, balan
           </CardContent>
         </Card>
         <Card className="lg:col-span-2">
-          <CardHeader><CardTitle className="text-base">Evolução patrimonial</CardTitle><CardDescription>Saldo em contas ao fim de cada mês.</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="text-base">Evolução patrimonial</CardTitle><CardDescription>Saldo em contas ao fim de cada mês (dado real reconstruído). Patrimônio atual completo na composição acima; investimentos em &quot;Investimentos&quot;.</CardDescription></CardHeader>
           <CardContent className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={balanceEvolution.map((p) => ({ month: p.month.slice(5), totalBalance: p.totalBalance }))} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
